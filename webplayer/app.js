@@ -2683,6 +2683,9 @@ async function triggerRefreshWithFeedback() {
     refreshBtn.classList.remove('is-success');
     refreshBtn.classList.add('is-loading');
     await loadData(currentDir, currentMode);
+    if (typeof syncProgressFromNas === 'function') {
+        syncProgressFromNas(true);
+    }
     refreshBtn.classList.remove('is-loading');
     refreshBtn.classList.add('is-success');
     if (lbl) lbl.textContent = '완료';
@@ -3653,9 +3656,12 @@ let _lastProgressSaveAt = 0;
 let _lastServerSyncAt = 0;
 let _resumeBannerTimer = null;
 
+const _localDirtyProgressKeys = new Set();
+
 function pushProgressToNas(payload, useBeacon = false) {
     try {
         const body = JSON.stringify(payload);
+        if (payload && payload.key) _localDirtyProgressKeys.add(payload.key);
         if (useBeacon && navigator.sendBeacon) {
             navigator.sendBeacon('api.php?action=progress_set', new Blob([body], { type: 'application/json' }));
             return;
@@ -3665,28 +3671,42 @@ function pushProgressToNas(payload, useBeacon = false) {
             headers: { 'Content-Type': 'application/json' },
             body: body,
             keepalive: true
+        }).then(() => {
+            if (payload && payload.key) _localDirtyProgressKeys.delete(payload.key);
         }).catch(() => {});
     } catch (e) {}
 }
 
-async function syncProgressFromNas() {
+let _lastNasFetchAt = 0;
+async function syncProgressFromNas(force = false) {
+    const now = Date.now();
+    if (!force && (now - _lastNasFetchAt) < 3000) return;
+    _lastNasFetchAt = now;
     try {
         const resp = await fetch('api.php?action=progress_get', { cache: 'no-store' });
         if (!resp.ok) return;
         const data = await resp.json();
         if (!data || !data.success || !data.progress || typeof data.progress !== 'object') return;
+        const srvMap = data.progress;
         const localMap = loadWatchProgressMap();
-        let merged = false;
-        Object.keys(data.progress).forEach(k => {
-            const srv = data.progress[k];
-            if (!srv || typeof srv !== 'object') return;
-            const loc = localMap[k];
-            if (!loc || ((srv.u || 0) > (loc.u || 0))) {
-                localMap[k] = srv;
-                merged = true;
+        const prevJson = JSON.stringify(localMap);
+        // Use NAS server store as source of truth, keeping only in-flight local writes
+        // made by THIS device.
+        const nextMap = {};
+        Object.keys(srvMap).forEach(k => {
+            if (srvMap[k] && typeof srvMap[k] === 'object') {
+                nextMap[k] = srvMap[k];
             }
         });
-        if (merged) {
+        _localDirtyProgressKeys.forEach(k => {
+            const loc = localMap[k];
+            const srv = nextMap[k];
+            if (loc && (!srv || (loc.u || 0) > (srv.u || 0))) {
+                nextMap[k] = loc;
+            }
+        });
+        _watchProgressMap = nextMap;
+        if (JSON.stringify(nextMap) !== prevJson) {
             persistWatchProgressMap();
             applySortAndRender();
         } else if (typeof renderContinueWatchingBar === 'function') {
@@ -3828,12 +3848,19 @@ function showResumeBanner(sec) {
     }
     window.addEventListener('pagehide', () => saveCurrentWatchProgress('beacon'));
     document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'hidden') saveCurrentWatchProgress('beacon');
+        if (document.visibilityState === 'hidden') {
+            saveCurrentWatchProgress('beacon');
+        } else if (document.visibilityState === 'visible') {
+            syncProgressFromNas(false);
+        }
+    });
+    window.addEventListener('focus', () => {
+        if (!activeVideo) syncProgressFromNas(false);
     });
     if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', () => syncProgressFromNas());
+        document.addEventListener('DOMContentLoaded', () => syncProgressFromNas(true));
     } else {
-        syncProgressFromNas();
+        syncProgressFromNas(true);
     }
 })();
 
