@@ -420,7 +420,7 @@ function revealPseudoFsExitBtn() {
     if (pseudoFsHideTimer) clearTimeout(pseudoFsHideTimer);
     pseudoFsHideTimer = setTimeout(() => {
         if (isIosPseudoFullscreen) exitBtn.classList.remove('visible');
-    }, 2500);
+    }, 3000);
 }
 
 function setIosPseudoFullscreen(enable) {
@@ -450,11 +450,17 @@ function setIosPseudoFullscreen(enable) {
 
 const btnExitPseudoFs = document.getElementById('btn-exit-pseudo-fs');
 if (btnExitPseudoFs) {
-    btnExitPseudoFs.addEventListener('click', (e) => {
+    const handleExitPseudoFs = (e) => {
+        if (e.type === 'touchend') e.preventDefault();
         e.stopPropagation();
         setIosPseudoFullscreen(false);
-    });
+    };
+    btnExitPseudoFs.addEventListener('touchend', handleExitPseudoFs, { passive: false });
+    btnExitPseudoFs.addEventListener('click', handleExitPseudoFs);
 }
+document.addEventListener('touchstart', () => {
+    if (isIosPseudoFullscreen) revealPseudoFsExitBtn();
+}, { capture: true, passive: true });
 const btnWrapperFs = document.getElementById('btn-wrapper-fs');
 let wrapperControlsHideTimer = null;
 function syncWrapperFsControl() {
@@ -695,12 +701,17 @@ function getWebPlayerTrack() {
     return null;
 }
 
+function isAssRenderingOrPending() {
+    return (typeof isJassubActive !== 'undefined' && isJassubActive) ||
+        (typeof isAssMountPending !== 'undefined' && isAssMountPending);
+}
+
 function useIOSNativeCaptions() {
     if (!isIOSDevice()) return false;
-    // When JASSUB (libass WASM) is actively rendering ASS inline on iOS,
-    // suppress native captions inline (avoid double subtitles) and only hand off
+    // When JASSUB (libass WASM) is actively rendering (or about to mount) ASS inline on iOS,
+    // suppress native captions inline (avoid double subtitles / 0.1s flash) and only hand off
     // to native WebVTT when entering AVPlayerViewController fullscreen.
-    if (typeof isJassubActive !== 'undefined' && isJassubActive && !isFullscreen()) {
+    if (isAssRenderingOrPending() && !isFullscreen()) {
         return false;
     }
     const isLocalCustom = activeSubtitleTrackInfo && activeSubtitleTrackInfo.type === 'external' && !activeSubtitleTrackInfo.subRel;
@@ -718,7 +729,7 @@ function syncNativeFullscreenTracks(forceFullscreen = false) {
     const hlsTracks = getNativeHlsSubtitleTracks();
     const iosNativeMode = useIOSNativeCaptions();
     const fsEl = document.fullscreenElement || document.webkitFullscreenElement || null;
-    const jassubCoversFs = (typeof isJassubActive !== 'undefined' && isJassubActive && !isIOSDevice() && (!isFs || fsEl === videoWrapper));
+    const jassubCoversFs = (isAssRenderingOrPending() && !isIOSDevice() && (!isFs || fsEl === videoWrapper));
     const wantShowNative = (!jassubCoversFs && isFs) || iosNativeMode;
 
     if (!wantShowNative) {
@@ -726,7 +737,7 @@ function syncNativeFullscreenTracks(forceFullscreen = false) {
         // On iOS with JASSUB active inline, keep the primary HLS track in 'hidden' (not 'disabled')
         // so Apple AVPlayer still pre-fetches WebVTT if the user taps native iOS fullscreen!
         if (wpTrack) wpTrack.mode = 'hidden';
-        const prewarmIosHls = isIOSDevice() && typeof isJassubActive !== 'undefined' && isJassubActive && !isFs;
+        const prewarmIosHls = isIOSDevice() && isAssRenderingOrPending() && !isFs;
         for (let i = 0; i < hlsTracks.length; i++) {
             hlsTracks[i].mode = (prewarmIosHls && i === 0) ? 'hidden' : 'disabled';
         }
@@ -915,6 +926,7 @@ if (videoPlayer) {
     });
     videoPlayer.addEventListener('webkitendfullscreen', () => {
         if (typeof setJassubCanvasVisible === 'function') setJassubCanvasVisible(true);
+        if (isIosPseudoFullscreen) revealPseudoFsExitBtn();
         handleFullscreenChange();
         setTimeout(() => {
             if (!isFullscreen()) handleFullscreenSubtitleSync();
@@ -933,9 +945,9 @@ let lastDisplayedPosTop = null;
 function updateSubtitleDisplay() {
     if (!subtitleBox) return;
 
-    // When JASSUB (libass WASM) is actively rendering ASS subtitles on canvas,
-    // hide the DOM overlay to avoid duplicate subtitles.
-    if (typeof isJassubActive !== 'undefined' && isJassubActive) {
+    // When JASSUB (libass WASM) is actively rendering (or about to mount) ASS subtitles on canvas,
+    // hide the DOM overlay to avoid duplicate subtitles or a 0.1s plain-subtitle flash.
+    if (isAssRenderingOrPending()) {
         if (subtitleBox.style.display !== 'none') subtitleBox.style.display = 'none';
         return;
     }
@@ -1899,16 +1911,25 @@ async function loadSelectedTrack(track) {
     const cacheKey = `${track.relPath || track.url}:${track.streamId !== undefined ? track.streamId : ''}`;
     const isAssCachedTrack = (track.codec && track.codec.toLowerCase() === 'ass') ||
         (track.ext && (track.ext.toLowerCase() === 'ass' || track.ext.toLowerCase() === 'ssa'));
+    const willUseAss = !!(isAssCachedTrack && typeof assSettings !== 'undefined' && assSettings.assEnabled && typeof JASSUB !== 'undefined');
+    if (willUseAss) {
+        isAssMountPending = true;
+        if (subtitleBox) subtitleBox.style.display = 'none';
+        syncNativeFullscreenTracks(false);
+    } else {
+        isAssMountPending = false;
+    }
     if (subtitleMemoryCache.has(cacheKey)) {
         const cached = subtitleMemoryCache.get(cacheKey);
         if (activeVideo !== requestedVideo) return;
         parsedSubtitles = cached;
-        syncCuesToTextTrack();
         if (isAssCachedTrack && typeof rawAssMemoryCache !== 'undefined' && rawAssMemoryCache.has(cacheKey)) {
             await activateAssRendererIfEnabled(rawAssMemoryCache.get(cacheKey));
-        } else if (typeof destroyJassubRenderer === 'function') {
-            destroyJassubRenderer();
+        } else {
+            isAssMountPending = false;
+            if (typeof destroyJassubRenderer === 'function') destroyJassubRenderer();
         }
+        syncCuesToTextTrack();
         updateSubtitleDisplay();
         showToast(`자막 즉시 로드 완료 (${parsedSubtitles.length}개 자막)`);
         return;
@@ -1984,10 +2005,12 @@ async function loadSelectedTrack(track) {
                 
                 if (parsedSubtitles.length !== lastReportedCount) {
                     lastReportedCount = parsedSubtitles.length;
-                    if (isFullscreen()) {
-                        syncCuesToTextTrack();
+                    if (!willUseAss) {
+                        if (isFullscreen()) {
+                            syncCuesToTextTrack();
+                        }
+                        updateSubtitleDisplay();
                     }
-                    updateSubtitleDisplay();
                     
                     if (!updateTimer) {
                         updateTimer = setTimeout(() => {
@@ -2027,6 +2050,7 @@ async function loadSelectedTrack(track) {
         
     } catch (err) {
         if (err.name === 'AbortError') return;
+        isAssMountPending = false;
         console.error('Failed to load subtitle:', err);
         showToast(`자막 로드 실패: ${err.message}`);
     }
@@ -3049,6 +3073,7 @@ const rawAssMemoryCache = new Map();
 let currentRawAssText = '';
 let jassubInstance = null;
 let isJassubActive = false;
+let isAssMountPending = false;
 let assMountToken = 0;
 let cachedFontIndex = null;
 let cachedFontIndexKey = '';
@@ -3158,6 +3183,7 @@ function destroyJassubRenderer() {
         jassubInstance = null;
     }
     isJassubActive = false;
+    isAssMountPending = false;
     updateAssEngineBadge(false);
 }
 
@@ -3182,9 +3208,12 @@ async function activateAssRendererIfEnabled(assText) {
     destroyJassubRenderer();
     const myToken = ++assMountToken;
     if (!assText || !assSettings.assEnabled || typeof JASSUB === 'undefined' || !videoPlayer) {
+        isAssMountPending = false;
         updateSubtitleDisplay();
         return;
     }
+    isAssMountPending = true;
+    if (subtitleBox) subtitleBox.style.display = 'none';
 
     const toAbsUrl = (u) => {
         try { return new URL(u, window.location.href).href; } catch (e) { return u; }
@@ -3195,6 +3224,7 @@ async function activateAssRendererIfEnabled(assText) {
     const fontData = await fetchFontIndexForPaths(enabledPaths, true);
     // Abort stale async mount if user switched videos or closed player while fetching font index
     if (myToken !== assMountToken || !playerModal || !playerModal.classList.contains('active')) {
+        isAssMountPending = false;
         return;
     }
     const availableFonts = {
@@ -3232,6 +3262,7 @@ async function activateAssRendererIfEnabled(assText) {
             libassGlyphLimit: 2000
         });
         isJassubActive = true;
+        isAssMountPending = false;
         updateAssEngineBadge(true);
         if (subtitleBox) subtitleBox.style.display = 'none';
         // Suppress any Safari/HLS native tracks that auto-enabled before JASSUB mounted

@@ -1539,6 +1539,8 @@ video::cue {
     max-height: 100dvh !important;
     min-height: 0 !important;
     transform: none !important;
+    contain: none !important;
+    will-change: auto !important;
     border-radius: 0 !important;
     border: none !important;
     margin: 0 !important;
@@ -1569,27 +1571,35 @@ video::cue {
 }
 .btn-exit-pseudo-fs {
     position: fixed;
-    top: max(14px, env(safe-area-inset-top));
-    right: max(14px, env(safe-area-inset-right));
-    z-index: 99999;
-    padding: 8px 14px;
+    top: max(12px, env(safe-area-inset-top));
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    z-index: 2147483647 !important;
+    padding: 7px 14px;
     border-radius: 999px;
     border: 1px solid rgba(255, 255, 255, 0.28);
     background: rgba(15, 23, 42, 0.82);
     color: #f8fafc;
     font-family: var(--font-stack);
-    font-size: 0.84rem;
+    font-size: 0.8rem;
     font-weight: 700;
+    white-space: nowrap;
     cursor: pointer;
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
-    transition: opacity 0.25s ease;
-    opacity: 0;
-    pointer-events: none;
+    transition: opacity 0.25s ease, transform 0.16s ease;
+    opacity: 0.38;
+    pointer-events: auto !important;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
 }
 .btn-exit-pseudo-fs.visible {
+    opacity: 0.96;
+}
+.btn-exit-pseudo-fs:active {
+    transform: translateX(-50%) scale(0.94);
     opacity: 1;
-    pointer-events: auto;
 }
 
 .ass-engine-badge {
