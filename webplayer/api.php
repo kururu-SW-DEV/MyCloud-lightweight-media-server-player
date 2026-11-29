@@ -407,9 +407,7 @@ if (isset($_GET['action']) && $_GET['action'] === 'progress_set') {
                 if ($ua == $ub) return 0;
                 return ($ua < $ub) ? -1 : 1;
             });
-            while (count($map) > 300) {
-                array_shift($map);
-            }
+            $map = array_slice($map, -300, null, true);
         }
         $tmpFile = $progressStoreFile . '.' . getmypid() . '.tmp';
         $jsonOut = json_encode((object)$map, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);

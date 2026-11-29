@@ -303,7 +303,15 @@ function getActivePlaylist() {
             return filtered;
         }
     }
-    return getSortedVideos(currentVideos, currentSort) || [];
+    const curSorted = getSortedVideos(currentVideos, currentSort) || [];
+    if (activeVideo && !curSorted.some(v => v.rel_path === activeVideo.rel_path) && Array.isArray(_allVideosSearchCache)) {
+        // Opened from Continue Watching bar on home screen: build sibling folder playlist
+        const siblings = _allVideosSearchCache.filter(v => (v.folder || '') === (activeVideo.folder || ''));
+        if (siblings.length > 0) {
+            return getSortedVideos(siblings, currentSort) || siblings;
+        }
+    }
+    return curSorted;
 }
 
 function playNextVideo() {
@@ -341,7 +349,11 @@ function playPrevVideo() {
 }
 
 // Auto-play next video when current video ends!
+// Mark current video completed BEFORE playNextVideo() overwrites activeVideo.
 videoPlayer.addEventListener('ended', () => {
+    if (typeof markActiveVideoCompleted === 'function') {
+        markActiveVideoCompleted();
+    }
     playNextVideo();
 });
 
@@ -3813,6 +3825,18 @@ function showResumeBanner(sec) {
     }, 5500);
 }
 
+function markActiveVideoCompleted() {
+    if (!activeVideo || !videoPlayer) return;
+    const dur = (isFinite(videoPlayer.duration) && videoPlayer.duration > 0)
+        ? Math.floor(videoPlayer.duration)
+        : ((getWatchProgress(activeVideo.rel_path) && getWatchProgress(activeVideo.rel_path).d) || 0);
+    const entry = { t: 0, d: dur, done: true, u: Date.now() };
+    const map = loadWatchProgressMap();
+    map[activeVideo.rel_path] = entry;
+    persistWatchProgressMap();
+    pushProgressToNas({ key: activeVideo.rel_path, entry: entry });
+}
+
 (function initWatchProgressHooks() {
     const restartBtn = document.getElementById('btn-restart-video');
     if (restartBtn) {
@@ -3836,15 +3860,6 @@ function showResumeBanner(sec) {
         videoPlayer.addEventListener('timeupdate', () => saveCurrentWatchProgress(false));
         videoPlayer.addEventListener('pause', () => saveCurrentWatchProgress(true));
         videoPlayer.addEventListener('seeked', () => saveCurrentWatchProgress(true));
-        videoPlayer.addEventListener('ended', () => {
-            if (!activeVideo) return;
-            const dur = isFinite(videoPlayer.duration) ? Math.floor(videoPlayer.duration) : 0;
-            const entry = { t: 0, d: dur, done: true, u: Date.now() };
-            const map = loadWatchProgressMap();
-            map[activeVideo.rel_path] = entry;
-            persistWatchProgressMap();
-            pushProgressToNas({ key: activeVideo.rel_path, entry: entry });
-        });
     }
     window.addEventListener('pagehide', () => saveCurrentWatchProgress('beacon'));
     document.addEventListener('visibilitychange', () => {
