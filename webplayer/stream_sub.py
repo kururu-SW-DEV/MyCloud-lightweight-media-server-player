@@ -173,6 +173,8 @@ def probe_subtitles(video_path):
     p = 0
     cur_stream = 0
     subs = []
+    audio_tracks = []
+    video_codec = ''
     
     while p < len(tracks_data):
         eid, el = read_id(tracks_data, p)
@@ -216,7 +218,42 @@ def probe_subtitles(video_path):
                     tforced = ord(tracks_data[vpos])
                 ep = vpos + isz
                 
-            if ttype == 17: # Subtitle
+            if ttype == 1 and not video_codec: # Video
+                vc = (tcodec or '').decode('utf-8', errors='ignore') if isinstance(tcodec, bytes) else str(tcodec or '')
+                if 'AVC' in vc or 'V_MPEG4/ISO/AVC' in vc: video_codec = 'H.264 (AVC)'
+                elif 'HEVC' in vc or 'MPEGH' in vc: video_codec = 'H.265 (HEVC)'
+                elif 'VP9' in vc: video_codec = 'VP9'
+                elif 'AV1' in vc: video_codec = 'AV1'
+                else: video_codec = vc.replace('V_', '') or 'Unknown'
+            elif ttype == 2: # Audio
+                ac_raw = (tcodec or '').decode('utf-8', errors='ignore') if isinstance(tcodec, bytes) else str(tcodec or '')
+                ac_label = ac_raw.replace('A_', '') or 'AUDIO'
+                if 'AAC' in ac_raw: ac_label = 'AAC'
+                elif 'EAC3' in ac_raw: ac_label = 'E-AC3'
+                elif 'AC3' in ac_raw: ac_label = 'AC3'
+                elif 'DTS' in ac_raw: ac_label = 'DTS'
+                elif 'OPUS' in ac_raw: ac_label = 'OPUS'
+                elif 'FLAC' in ac_raw: ac_label = 'FLAC'
+                elif 'MPEG/L3' in ac_raw: ac_label = 'MP3'
+                tl_str = tlang.decode('utf-8', errors='ignore') if isinstance(tlang, bytes) else str(tlang or 'und')
+                lang_label = get_language_label(tl_str)
+                alabel = u"%s (%s)" % (lang_label, ac_label)
+                if tname:
+                    try:
+                        uname = tname.decode('utf-8', errors='replace') if isinstance(tname, bytes) else tname
+                        alabel += u" - " + uname
+                    except: pass
+                if tdef: alabel += u" [기본]"
+                audio_tracks.append({
+                    'stream_id': cur_stream,
+                    'track_number': tnum,
+                    'lang': tl_str,
+                    'lang_label': lang_label,
+                    'codec': ac_label,
+                    'label': alabel,
+                    'is_default': bool(tdef)
+                })
+            elif ttype == 17: # Subtitle
                 codec_label = 'SRT'
                 if tcodec and ('ASS' in tcodec or 'SSA' in tcodec):
                     codec_label = 'ASS'
@@ -252,7 +289,7 @@ def probe_subtitles(video_path):
         return (is_kor, is_forced, s['stream_id'])
         
     subs.sort(key=sub_sort_key)
-    print(json.dumps({'success': True, 'subtitles': subs}))
+    print(json.dumps({'success': True, 'subtitles': subs, 'audio_tracks': audio_tracks, 'video_codec': video_codec}))
 
 def fallback_avconv_probe(video_path):
     env = os.environ.copy()

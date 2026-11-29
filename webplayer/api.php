@@ -330,6 +330,106 @@ if (isset($_GET['action']) && $_GET['action'] === 'font_index') {
 }
 
 // -------------------------------------------------------------
+// Action 0b: Cross-Device Watch Progress Sync (Lightweight JSON, ~15KB max)
+// -------------------------------------------------------------
+$progressStoreFile = __DIR__ . '/watch_progress.json';
+
+function readProgressStore($filePath) {
+    if (!file_exists($filePath) || is_link($filePath)) return array();
+    $raw = @file_get_contents($filePath);
+    if ($raw === false || $raw === '') return array();
+    $decoded = @json_decode($raw, true);
+    return is_array($decoded) ? $decoded : array();
+}
+
+if (isset($_GET['action']) && $_GET['action'] === 'progress_get') {
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store, no-cache, must-revalidate');
+    $map = readProgressStore($progressStoreFile);
+    echo json_encode(array(
+        'success' => true,
+        'progress' => (object)$map
+    ), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    exit;
+}
+
+if (isset($_GET['action']) && $_GET['action'] === 'progress_set') {
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store, no-cache, must-revalidate');
+    $rawBody = @file_get_contents('php://input');
+    if ($rawBody === false || strlen($rawBody) > 131072) {
+        echo json_encode(array('success' => false, 'error' => 'Payload too large'));
+        exit;
+    }
+    $payload = @json_decode($rawBody, true);
+    if (!is_array($payload)) {
+        echo json_encode(array('success' => false, 'error' => 'Invalid JSON'));
+        exit;
+    }
+
+    $lockFile = $progressStoreFile . '.lock';
+    $lockFp = @fopen($lockFile, 'cb');
+    if ($lockFp) @flock($lockFp, LOCK_EX);
+
+    $map = readProgressStore($progressStoreFile);
+    $changed = false;
+
+    if (isset($payload['delete']) && is_string($payload['delete'])) {
+        $delKey = trim($payload['delete']);
+        if ($delKey !== '' && isset($map[$delKey])) {
+            unset($map[$delKey]);
+            $changed = true;
+        }
+    } elseif (isset($payload['key']) && is_string($payload['key']) && isset($payload['entry']) && is_array($payload['entry'])) {
+        $k = trim($payload['key']);
+        if ($k !== '' && strlen($k) <= 512 && validateRelativePath($k)) {
+            $e = $payload['entry'];
+            $cleanEntry = array(
+                't' => max(0, intval(isset($e['t']) ? $e['t'] : 0)),
+                'd' => max(0, intval(isset($e['d']) ? $e['d'] : 0)),
+                'done' => !empty($e['done']),
+                'u' => isset($e['u']) ? (float)$e['u'] : (microtime(true) * 1000.0)
+            );
+            $prevU = isset($map[$k]['u']) ? (float)$map[$k]['u'] : 0.0;
+            if ($cleanEntry['u'] >= $prevU) {
+                $map[$k] = $cleanEntry;
+                $changed = true;
+            }
+        }
+    }
+
+    if ($changed) {
+        // LRU cap to 300 entries
+        if (count($map) > 300) {
+            uasort($map, function($a, $b) {
+                $ua = isset($a['u']) ? (float)$a['u'] : 0.0;
+                $ub = isset($b['u']) ? (float)$b['u'] : 0.0;
+                if ($ua == $ub) return 0;
+                return ($ua < $ub) ? -1 : 1;
+            });
+            while (count($map) > 300) {
+                array_shift($map);
+            }
+        }
+        $tmpFile = $progressStoreFile . '.' . getmypid() . '.tmp';
+        $jsonOut = json_encode((object)$map, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        if (@file_put_contents($tmpFile, $jsonOut) !== false) {
+            @chmod($tmpFile, 0666);
+            @rename($tmpFile, $progressStoreFile);
+        } else {
+            @unlink($tmpFile);
+        }
+    }
+
+    if ($lockFp) {
+        @flock($lockFp, LOCK_UN);
+        @fclose($lockFp);
+    }
+    echo json_encode(array('success' => true), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    exit;
+}
+
+// -------------------------------------------------------------
 // Action 1: Probe embedded subtitle streams in video (~0.5s)
 // -------------------------------------------------------------
 if (isset($_GET['action']) && $_GET['action'] === 'probe_subs') {
@@ -352,7 +452,7 @@ if (isset($_GET['action']) && $_GET['action'] === 'probe_subs') {
     if (!is_dir($tmpDir)) {
         @mkdir($tmpDir, 0777, true);
     }
-    $probeCacheFile = $tmpDir . '/probe_' . md5($fullVideoPath . ':' . @filemtime($fullVideoPath)) . '.json';
+    $probeCacheFile = $tmpDir . '/probe_v2_' . md5($fullVideoPath . ':' . @filemtime($fullVideoPath)) . '.json';
     if (file_exists($probeCacheFile) && filesize($probeCacheFile) > 0) {
         readfile($probeCacheFile);
         exit;
@@ -1235,11 +1335,13 @@ if (isset($_GET['action']) && $_GET['action'] === 'hls_master') {
     }
 
     $encodedVideo = rawurlencode($videoRel);
+    $audioTrackNum = isset($_GET['audio']) ? intval($_GET['audio']) : 0;
+    $audioQs = ($audioTrackNum > 0) ? ('&audio=' . $audioTrackNum) : '';
     $fsize = (float)getSafeFileSize($fullVideoPath);
     $subTracks = collectHlsSubtitleTracks($fullVideoPath, $videoRel, $baseDir);
 
     // Fast path: Pure-PHP HLS v7 fMP4
-    $fmp4Idx = function_exists('fmp4GetIndex') ? fmp4GetIndex($fullVideoPath) : false;
+    $fmp4Idx = function_exists('fmp4GetIndex') ? fmp4GetIndex($fullVideoPath, $audioTrackNum) : false;
     if ($fmp4Idx !== false) {
         $dur = max(1.0, (float)$fmp4Idx['duration']);
         $bw = ($fsize > 0) ? (int)max(1000000, min(20000000, ($fsize * 8.0) / $dur)) : 8000000;
@@ -1267,7 +1369,7 @@ if (isset($_GET['action']) && $_GET['action'] === 'hls_master') {
             . "#EXT-X-INDEPENDENT-SEGMENTS\n"
             . $subLines
             . "#EXT-X-STREAM-INF:BANDWIDTH=" . $bw . ",CODECS=\"" . $codecs . "\"" . $resAttr . $subGroupAttr . "\n"
-            . "api.php?action=hls_manifest&video=" . $encodedVideo . "&ext=.m3u8\n";
+            . "api.php?action=hls_manifest&video=" . $encodedVideo . $audioQs . "&ext=.m3u8\n";
         serveMemoryResponse($body, 'application/vnd.apple.mpegurl', 'private, max-age=300', false);
     }
 
@@ -1305,7 +1407,7 @@ if (isset($_GET['action']) && $_GET['action'] === 'hls_master') {
             } else {
                 $subUri = 'api.php?action=hls_sub_m3u8&video=' . $encodedVideo . '&src=emb&stream=' . intval($tr['stream']) . '&codec=' . rawurlencode($tr['codec']) . '&dur=' . sprintf('%.3f', $dur) . '&ts=1&ext=.m3u8';
             }
-            $subLines .= '#EXT-X-MEDIA:TYPE=SUBTITLES,GROUP-ID="subs",NAME="' . $tr['name'] . '",DEFAULT=' . $defStr . ',AUTOSELECT=YES,FORCED=NO,LANGUAGE="' . $tr['lang'] . '",URI="' . $subUri . "\"\n";
+            $subLines .= '#EXT-X-MEDIA:TYPE=SUBTITLES,GROUP-ID="subs",NAME="' . $tr['name'] . '",DEFAULT=' . $defStr . ',AUTOSELECT=' . $defStr . ',FORCED=NO,LANGUAGE="' . $tr['lang'] . '",URI="' . $subUri . "\"\n";
         }
     }
 
@@ -1488,9 +1590,11 @@ if (isset($_GET['action']) && $_GET['action'] === 'hls_manifest') {
     }
 
     $encodedVideo = rawurlencode($videoRel);
+    $audioTrackNum = isset($_GET['audio']) ? intval($_GET['audio']) : 0;
+    $audioQs = ($audioTrackNum > 0) ? ('&audio=' . $audioTrackNum) : '';
 
     // Fast path: Pure-PHP HLS v7 fMP4 (CMAF)
-    $fmp4Idx = function_exists('fmp4GetIndex') ? fmp4GetIndex($fullVideoPath) : false;
+    $fmp4Idx = function_exists('fmp4GetIndex') ? fmp4GetIndex($fullVideoPath, $audioTrackNum) : false;
     if ($fmp4Idx !== false && !empty($fmp4Idx['segments'])) {
         $maxDur = 2;
         foreach ($fmp4Idx['segments'] as $seg) {
@@ -1505,11 +1609,11 @@ if (isset($_GET['action']) && $_GET['action'] === 'hls_manifest') {
             '#EXT-X-MEDIA-SEQUENCE:0',
             '#EXT-X-PLAYLIST-TYPE:VOD',
             '#EXT-X-INDEPENDENT-SEGMENTS',
-            '#EXT-X-MAP:URI="api.php?action=hls_init&video=' . $encodedVideo . '&ext=.mp4"'
+            '#EXT-X-MAP:URI="api.php?action=hls_init&video=' . $encodedVideo . $audioQs . '&ext=.mp4"'
         );
         foreach ($fmp4Idx['segments'] as $idx => $seg) {
             $lines[] = sprintf('#EXTINF:%.3f,', (float)$seg['dur']);
-            $lines[] = 'api.php?action=hls_m4s&video=' . $encodedVideo . '&i=' . $idx . '&ext=.m4s';
+            $lines[] = 'api.php?action=hls_m4s&video=' . $encodedVideo . $audioQs . '&i=' . $idx . '&ext=.m4s';
         }
         $lines[] = '#EXT-X-ENDLIST';
         $body = implode("\n", $lines) . "\n";
@@ -1575,7 +1679,8 @@ if (isset($_GET['action']) && $_GET['action'] === 'hls_init') {
         echo "File not found";
         exit;
     }
-    $fmp4Idx = fmp4GetIndex($fullVideoPath);
+    $audioTrackNum = isset($_GET['audio']) ? intval($_GET['audio']) : 0;
+    $fmp4Idx = fmp4GetIndex($fullVideoPath, $audioTrackNum);
     if ($fmp4Idx === false) {
         header('HTTP/1.1 422 Unprocessable Entity');
         echo "fMP4 unavailable";
@@ -1608,7 +1713,8 @@ if (isset($_GET['action']) && $_GET['action'] === 'hls_m4s') {
         echo "File not found";
         exit;
     }
-    $fmp4Idx = fmp4GetIndex($fullVideoPath);
+    $audioTrackNum = isset($_GET['audio']) ? intval($_GET['audio']) : 0;
+    $fmp4Idx = fmp4GetIndex($fullVideoPath, $audioTrackNum);
     if ($fmp4Idx === false) {
         header('HTTP/1.1 422 Unprocessable Entity');
         echo "fMP4 unavailable";

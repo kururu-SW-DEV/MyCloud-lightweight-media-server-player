@@ -98,7 +98,7 @@ function fmp4ReadExact($fp, $len) {
     return $buf;
 }
 
-function fmp4GetIndex($fullVideoPath) {
+function fmp4GetIndex($fullVideoPath, $audioTrackNum = 0) {
     // 32-bit ARM PHP fseek() supports offsets up to 2,147,483,647 bytes (~2GB).
     // For >= 2GB files, fall back cleanly to 64-bit LFS avconv MPEG-TS remuxing.
     $fsizeStr = getSafeFileSize($fullVideoPath);
@@ -107,10 +107,12 @@ function fmp4GetIndex($fullVideoPath) {
         return false;
     }
 
+    $audioTrackNum = intval($audioTrackNum);
     $tmpDir = '/tmp/webplayer_sub_ram';
     if (is_link($tmpDir)) @unlink($tmpDir);
     if (!is_dir($tmpDir)) @mkdir($tmpDir, 0777, true);
-    $cacheFile = $tmpDir . '/fmp4_idx_v1_' . md5($fullVideoPath . ':' . @filemtime($fullVideoPath)) . '.json';
+    $audioSuffix = ($audioTrackNum > 0) ? ('_a' . $audioTrackNum) : '';
+    $cacheFile = $tmpDir . '/fmp4_idx_v1_' . md5($fullVideoPath . ':' . @filemtime($fullVideoPath)) . $audioSuffix . '.json';
     if (file_exists($cacheFile) && filesize($cacheFile) > 0) {
         $cached = @json_decode(@file_get_contents($cacheFile), true);
         if (is_array($cached)) {
@@ -360,7 +362,13 @@ function fmp4GetIndex($fullVideoPath) {
                 $ep = $iend;
             }
             if ($tr['type'] === 1 && $vTrack === null) $vTrack = $tr;
-            elseif ($tr['type'] === 2 && $aTrack === null) $aTrack = $tr;
+            elseif ($tr['type'] === 2) {
+                if ($audioTrackNum > 0) {
+                    if ($tr['num'] === $audioTrackNum) $aTrack = $tr;
+                } elseif ($aTrack === null) {
+                    $aTrack = $tr;
+                }
+            }
         }
         $p = $end;
     }

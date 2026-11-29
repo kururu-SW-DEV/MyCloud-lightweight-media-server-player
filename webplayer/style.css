@@ -2689,3 +2689,204 @@ video::cue {
     68% { opacity: 0.85; transform: scale(1.08); }
     100% { opacity: 0; transform: scale(1.26); }
 }
+
+/* =========================================================================
+   Continue Watching Slim Collapsible Strip, Double-Tap Seek Ripples & Info
+   ========================================================================= */
+.cw-bar {
+    margin-bottom: 14px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: rgba(20, 29, 46, 0.72);
+    border: 1px solid var(--border-card);
+}
+
+.cw-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 7px;
+    padding: 0 2px;
+}
+
+.cw-bar.collapsed .cw-header {
+    margin-bottom: 0;
+}
+
+.cw-bar.collapsed .cw-strip {
+    display: none;
+}
+
+.cw-title {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: 0.01em;
+}
+
+.cw-toggle-btn {
+    background: transparent;
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    color: var(--text-muted);
+    font-size: 0.7rem;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: color 0.15s, border-color 0.15s;
+}
+
+.cw-toggle-btn:hover {
+    color: var(--text-main);
+    border-color: var(--accent);
+}
+
+.cw-strip {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(148, 163, 184, 0.25) transparent;
+}
+
+.cw-card {
+    position: relative;
+    flex: 0 0 210px;
+    max-width: 220px;
+    padding: 8px 26px 10px 10px;
+    border-radius: 8px;
+    background: rgba(13, 20, 36, 0.88);
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    cursor: pointer;
+    overflow: hidden;
+    transition: border-color 0.16s, transform 0.16s;
+}
+
+.cw-card:hover {
+    border-color: rgba(56, 189, 248, 0.5);
+    transform: translateY(-1px);
+}
+
+.cw-card-name {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--text-main);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.cw-card-meta {
+    font-size: 0.69rem;
+    color: var(--text-muted);
+    margin-top: 3px;
+    font-variant-numeric: tabular-nums;
+}
+
+.cw-card-del {
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 0.85rem;
+    line-height: 1;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.cw-card-del:hover {
+    background: rgba(239, 68, 68, 0.22);
+    color: #fca5a5;
+}
+
+.seek-ripple {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%) scale(0.82);
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: rgba(13, 20, 36, 0.78);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(56, 189, 248, 0.4);
+    color: #f8fafc;
+    font-size: 0.82rem;
+    font-weight: 700;
+    pointer-events: none;
+    z-index: 2147483644;
+    opacity: 0;
+}
+
+.seek-ripple-left { left: 12%; }
+.seek-ripple-right { right: 12%; }
+
+.seek-ripple.show {
+    animation: seekRippleFlash 0.52s cubic-bezier(0.22, 1.15, 0.36, 1) forwards;
+}
+
+@keyframes seekRippleFlash {
+    0% { opacity: 0; transform: translateY(-50%) scale(0.76); }
+    25% { opacity: 0.96; transform: translateY(-50%) scale(1.02); }
+    75% { opacity: 0.85; transform: translateY(-50%) scale(1.04); }
+    100% { opacity: 0; transform: translateY(-50%) scale(1.1); }
+}
+
+.media-info-popover {
+    position: absolute;
+    left: 12px;
+    bottom: 58px;
+    z-index: 2147483645;
+    max-width: min(340px, calc(100% - 24px));
+    padding: 10px 13px;
+    border-radius: 10px;
+    background: rgba(13, 20, 36, 0.92);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.6);
+    color: #e2e8f0;
+    font-size: 0.76rem;
+    line-height: 1.55;
+}
+
+.media-info-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.media-info-key {
+    color: var(--text-muted);
+    flex-shrink: 0;
+}
+
+.media-info-val {
+    color: #f8fafc;
+    font-weight: 600;
+    text-align: right;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+    .cw-strip {
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+        padding-bottom: 0;
+    }
+    .cw-strip::-webkit-scrollbar {
+        display: none;
+    }
+    .cw-card {
+        flex: 0 0 172px;
+    }
+}

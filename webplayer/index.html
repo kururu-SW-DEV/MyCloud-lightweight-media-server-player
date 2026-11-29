@@ -12,7 +12,7 @@
     <link rel="manifest" href="manifest.webmanifest?v=20261126_1">
     <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2338bdf8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2' y='4' width='20' height='16' rx='2.5'%3E%3C/rect%3E%3Cpolygon points='10 9 15 12 10 15 10 9' fill='%2338bdf8'%3E%3C/polygon%3E%3C/svg%3E">
-    <link rel="stylesheet" href="style.css?v=20261126_2">
+    <link rel="stylesheet" href="style.css?v=20261129_2">
 </head>
 <body>
     <div class="app-container">
@@ -106,6 +106,15 @@
                 </div>
             </div>
 
+            <!-- Ultra-Compact Collapsible Continue Watching Strip (Home Only) -->
+            <section id="continue-watching-bar" class="cw-bar" style="display:none;" aria-label="이어보기">
+                <div class="cw-header">
+                    <span class="cw-title">이어보기</span>
+                    <button id="btn-cw-toggle" class="cw-toggle-btn" type="button">접기</button>
+                </div>
+                <div id="cw-strip" class="cw-strip"></div>
+            </section>
+
             <!-- Media Grid (Folders & Videos) -->
             <div class="video-grid list-view" id="video-grid">
                 <div class="loading-spinner">항목을 불러오는 중입니다...</div>
@@ -159,6 +168,9 @@
                     <!-- Custom High-Fidelity Subtitle Overlay -->
                     <div id="subtitle-box" class="subtitle-box" style="display:none;"></div>
                     <div id="play-pause-flash" class="play-pause-flash" aria-hidden="true"></div>
+                    <div id="seek-ripple-left" class="seek-ripple seek-ripple-left" aria-hidden="true">« -10초</div>
+                    <div id="seek-ripple-right" class="seek-ripple seek-ripple-right" aria-hidden="true">+10초 »</div>
+                    <div id="media-info-popover" class="media-info-popover" style="display:none;"></div>
                     <button id="btn-wrapper-fs" class="btn-wrapper-fs" type="button" style="display:none;" title="ASS 전체화면 전환 (단축키: F)">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path></svg>
                     </button>
@@ -195,12 +207,18 @@
                     <button id="font-decrease" class="btn btn-small" title="자막 축소 (단축키: -)">A-</button>
                     <button id="font-increase" class="btn btn-small" title="자막 확대 (단축키: +)">A+</button>
                 </div>
+                <div class="control-group" id="audio-track-group" style="display:none;">
+                    <label for="audio-select">오디오:</label>
+                    <select id="audio-select" class="select-input"></select>
+                </div>
                 <div class="control-group">
                     <span>싱크 조절:</span>
                     <button class="btn btn-small sync-btn" data-offset="-0.5">-0.5s</button>
                     <span id="sync-display" class="sync-value">0.0s</span>
                     <button class="btn btn-small sync-btn" data-offset="0.5">+0.5s</button>
                     <button id="sync-reset" class="btn btn-small">초기화</button>
+                    <button id="btn-skip-op" class="btn btn-small" title="오프닝 건너뛰기 (+85초)">+85s</button>
+                    <button id="btn-media-info" class="btn btn-small" title="재생 및 코덱 정보">정보</button>
                 </div>
 
             </div>
@@ -293,6 +311,6 @@
     <div id="toast" class="toast"></div>
 
     <script src="jassub/jassub.umd.js?v=1.7.17"></script>
-    <script src="app.js?v=20261128_1"></script>
+    <script src="app.js?v=20261129_1"></script>
 </body>
 </html>

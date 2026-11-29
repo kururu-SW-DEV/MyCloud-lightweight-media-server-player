@@ -1282,6 +1282,9 @@ function applySortAndRender() {
     }
     
     renderGrid(targetDirs, targetVideos);
+    if (typeof renderContinueWatchingBar === 'function') {
+        renderContinueWatchingBar();
+    }
 }
 
 if (sortSelect) {
@@ -1487,6 +1490,8 @@ const btnHlsRemux = document.getElementById('btn-hls-remux');
 const hlsRemuxText = document.getElementById('hls-remux-text');
 let activeHlsInstance = null;
 let isHlsRemuxActive = false;
+let activeAudioTrackNum = 0;
+let activeMediaProbeInfo = null;
 let hlsAutoFallbackAttempted = false;
 let _hlsScriptPromise = null;
 let activeNativeMetaHandler = null;
@@ -1602,7 +1607,8 @@ async function attachVideoSource(video, useHls, resumeTime = 0) {
         return;
     }
 
-    const hlsUrl = `api.php?action=hls_master&video=${encodeURIComponent(video.rel_path)}&ext=.m3u8`;
+    const audioQs = (activeAudioTrackNum > 0) ? `&audio=${activeAudioTrackNum}` : '';
+    const hlsUrl = `api.php?action=hls_master&video=${encodeURIComponent(video.rel_path)}${audioQs}&ext=.m3u8`;
     const nativeHls = videoPlayer.canPlayType('application/vnd.apple.mpegurl');
     if (nativeHls === 'probably' || nativeHls === 'maybe') {
         videoPlayer.preload = 'auto';
@@ -1673,6 +1679,12 @@ window.openPlayer = async function(encodedRelPath) {
         saveCurrentWatchProgress(true);
     }
     activeVideo = video;
+    activeAudioTrackNum = 0;
+    activeMediaProbeInfo = null;
+    const audioGroupEl = document.getElementById('audio-track-group');
+    if (audioGroupEl) audioGroupEl.style.display = 'none';
+    const infoPopEl = document.getElementById('media-info-popover');
+    if (infoPopEl) infoPopEl.style.display = 'none';
     hlsAutoFallbackAttempted = false;
     userManuallySelectedSubtitle = false;
     document.title = `${video.name} - MyCloud Media Player`;
@@ -1762,7 +1774,7 @@ window.openPlayer = async function(encodedRelPath) {
             
             if (probeData.success && Array.isArray(probeData.subtitles)) {
                 embeddedSubs = probeData.subtitles;
-                probeMemoryCache.set(probeCacheKey, embeddedSubs);
+                probeMemoryCache.set(probeCacheKey, probeData);
             }
         } catch (e) {
             if (e.name !== 'AbortError') {
@@ -1772,6 +1784,17 @@ window.openPlayer = async function(encodedRelPath) {
     }
 
     if (!activeVideo || activeVideo.rel_path !== video.rel_path) return;
+    let probeObj = probeMemoryCache.get(probeCacheKey);
+    if (Array.isArray(probeObj)) {
+        embeddedSubs = probeObj;
+        probeObj = { subtitles: probeObj, audio_tracks: [], video_codec: '' };
+    } else if (probeObj && typeof probeObj === 'object') {
+        embeddedSubs = probeObj.subtitles || [];
+    }
+    activeMediaProbeInfo = probeObj || null;
+    if (typeof updateAudioTrackSelector === 'function') {
+        updateAudioTrackSelector(probeObj ? probeObj.audio_tracks : []);
+    }
     if (embeddedSubs && embeddedSubs.length > 0) {
         embeddedSubs.forEach(emb => {
             currentAvailableTracks.push({
@@ -3627,7 +3650,50 @@ const WATCH_PROGRESS_KEY = 'mycloud_watch_progress_v1';
 const WATCH_PROGRESS_MAX = 300;
 let _watchProgressMap = null;
 let _lastProgressSaveAt = 0;
+let _lastServerSyncAt = 0;
 let _resumeBannerTimer = null;
+
+function pushProgressToNas(payload, useBeacon = false) {
+    try {
+        const body = JSON.stringify(payload);
+        if (useBeacon && navigator.sendBeacon) {
+            navigator.sendBeacon('api.php?action=progress_set', new Blob([body], { type: 'application/json' }));
+            return;
+        }
+        fetch('api.php?action=progress_set', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: body,
+            keepalive: true
+        }).catch(() => {});
+    } catch (e) {}
+}
+
+async function syncProgressFromNas() {
+    try {
+        const resp = await fetch('api.php?action=progress_get', { cache: 'no-store' });
+        if (!resp.ok) return;
+        const data = await resp.json();
+        if (!data || !data.success || !data.progress || typeof data.progress !== 'object') return;
+        const localMap = loadWatchProgressMap();
+        let merged = false;
+        Object.keys(data.progress).forEach(k => {
+            const srv = data.progress[k];
+            if (!srv || typeof srv !== 'object') return;
+            const loc = localMap[k];
+            if (!loc || ((srv.u || 0) > (loc.u || 0))) {
+                localMap[k] = srv;
+                merged = true;
+            }
+        });
+        if (merged) {
+            persistWatchProgressMap();
+            applySortAndRender();
+        } else if (typeof renderContinueWatchingBar === 'function') {
+            renderContinueWatchingBar();
+        }
+    } catch (e) {}
+}
 
 function formatShortClock(sec) {
     const s = Math.max(0, Math.floor(sec || 0));
@@ -3683,12 +3749,19 @@ function saveCurrentWatchProgress(force = false) {
     const map = loadWatchProgressMap();
     const key = activeVideo.rel_path;
     const nearEnd = (cur / dur >= 0.95) || (dur > 60 && (dur - cur) <= 20);
+    let entry = null;
     if (nearEnd) {
-        map[key] = { t: 0, d: Math.floor(dur), done: true, u: now };
+        entry = { t: 0, d: Math.floor(dur), done: true, u: now };
+        map[key] = entry;
         persistWatchProgressMap();
     } else if (cur >= 10) {
-        map[key] = { t: Math.floor(cur), d: Math.floor(dur), done: false, u: now };
+        entry = { t: Math.floor(cur), d: Math.floor(dur), done: false, u: now };
+        map[key] = entry;
         persistWatchProgressMap();
+    }
+    if (entry && (force || (now - _lastServerSyncAt) >= 15000)) {
+        _lastServerSyncAt = now;
+        pushProgressToNas({ key: key, entry: entry }, force === 'beacon');
     }
 }
 
@@ -3733,6 +3806,7 @@ function showResumeBanner(sec) {
                 const map = loadWatchProgressMap();
                 delete map[activeVideo.rel_path];
                 persistWatchProgressMap();
+                pushProgressToNas({ delete: activeVideo.rel_path });
             }
             hideResumeBanner();
             showToast('처음(00:00)부터 재생합니다.');
@@ -3745,15 +3819,226 @@ function showResumeBanner(sec) {
         videoPlayer.addEventListener('ended', () => {
             if (!activeVideo) return;
             const dur = isFinite(videoPlayer.duration) ? Math.floor(videoPlayer.duration) : 0;
+            const entry = { t: 0, d: dur, done: true, u: Date.now() };
             const map = loadWatchProgressMap();
-            map[activeVideo.rel_path] = { t: 0, d: dur, done: true, u: Date.now() };
+            map[activeVideo.rel_path] = entry;
             persistWatchProgressMap();
+            pushProgressToNas({ key: activeVideo.rel_path, entry: entry });
         });
     }
-    window.addEventListener('pagehide', () => saveCurrentWatchProgress(true));
+    window.addEventListener('pagehide', () => saveCurrentWatchProgress('beacon'));
     document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'hidden') saveCurrentWatchProgress(true);
+        if (document.visibilityState === 'hidden') saveCurrentWatchProgress('beacon');
     });
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', () => syncProgressFromNas());
+    } else {
+        syncProgressFromNas();
+    }
+})();
+
+// =========================================================================
+// 14. Continue Watching Strip, Mobile Double-Tap ±10s, +85s OP Skip,
+//     Multi-Audio Selector & Media Info Popover
+// =========================================================================
+const CW_COLLAPSED_KEY = 'mycloud_cw_collapsed_v1';
+
+function renderContinueWatchingBar() {
+    const bar = document.getElementById('continue-watching-bar');
+    const strip = document.getElementById('cw-strip');
+    const toggleBtn = document.getElementById('btn-cw-toggle');
+    if (!bar || !strip) return;
+
+    const isSearching = !!(searchInput && searchInput.value.trim());
+    // Show ONLY on Public root home screen so it never clutters subfolders
+    if (currentMode !== 'folder' || currentDir !== '' || isSearching) {
+        bar.style.display = 'none';
+        return;
+    }
+
+    const map = loadWatchProgressMap();
+    const items = Object.keys(map)
+        .map(k => ({ rel: k, data: map[k] }))
+        .filter(x => x.data && !x.data.done && x.data.t >= 10 && x.data.d > 0)
+        .sort((a, b) => (b.data.u || 0) - (a.data.u || 0))
+        .slice(0, 8);
+
+    if (items.length === 0) {
+        bar.style.display = 'none';
+        return;
+    }
+
+    const collapsed = safeGetItem(CW_COLLAPSED_KEY, 'false') === 'true';
+    bar.classList.toggle('collapsed', collapsed);
+    if (toggleBtn) toggleBtn.textContent = collapsed ? `펼치기 (${items.length})` : '접기';
+    bar.style.display = 'block';
+
+    strip.innerHTML = '';
+    items.forEach(({ rel, data }) => {
+        const fname = rel.split('/').pop() || rel;
+        const pct = Math.min(99, Math.max(2, Math.round((data.t / data.d) * 100)));
+        const card = document.createElement('div');
+        card.className = 'cw-card';
+        card.title = rel;
+        card.innerHTML = `
+            <div class="cw-card-name">${escapeHtml(fname)}</div>
+            <div class="cw-card-meta">${formatShortClock(data.t)} / ${formatShortClock(data.d)}</div>
+            <button type="button" class="cw-card-del" title="이어보기에서 제거">&times;</button>
+            <div class="card-progress-track"><div class="card-progress-fill" style="width:${pct}%;"></div></div>
+        `;
+        card.querySelector('.cw-card-del').addEventListener('click', (e) => {
+            e.stopPropagation();
+            const m = loadWatchProgressMap();
+            delete m[rel];
+            persistWatchProgressMap();
+            pushProgressToNas({ delete: rel });
+            renderContinueWatchingBar();
+        });
+        card.addEventListener('click', async () => {
+            const allList = await ensureAllVideosSearchIndex();
+            const found = (allList || []).find(v => v.rel_path === rel);
+            if (found) {
+                openPlayer(encodeURIComponent(found.rel_path));
+            } else {
+                showToast('파일을 찾을 수 없습니다 (이동 또는 삭제됨).');
+            }
+        });
+        strip.appendChild(card);
+    });
+}
+
+function updateAudioTrackSelector(tracks) {
+    const grp = document.getElementById('audio-track-group');
+    const sel = document.getElementById('audio-select');
+    if (!grp || !sel) return;
+    if (!Array.isArray(tracks) || tracks.length < 2) {
+        grp.style.display = 'none';
+        sel.innerHTML = '';
+        return;
+    }
+    sel.innerHTML = '';
+    tracks.forEach((tr, i) => {
+        const opt = document.createElement('option');
+        opt.value = String(tr.track_number || (i + 1));
+        opt.textContent = tr.label || `오디오 #${i + 1}`;
+        sel.appendChild(opt);
+    });
+    if (activeAudioTrackNum > 0) {
+        sel.value = String(activeAudioTrackNum);
+    }
+    grp.style.display = 'flex';
+}
+
+(function initEnhancedPlayerControls() {
+    const cwToggle = document.getElementById('btn-cw-toggle');
+    if (cwToggle) {
+        cwToggle.addEventListener('click', () => {
+            const next = !(safeGetItem(CW_COLLAPSED_KEY, 'false') === 'true');
+            safeSetItem(CW_COLLAPSED_KEY, next ? 'true' : 'false');
+            renderContinueWatchingBar();
+        });
+    }
+
+    // +85s OP Skip button
+    const skipOpBtn = document.getElementById('btn-skip-op');
+    if (skipOpBtn) {
+        skipOpBtn.addEventListener('click', () => {
+            if (!videoPlayer) return;
+            const maxT = (videoPlayer.duration && isFinite(videoPlayer.duration)) ? videoPlayer.duration : Infinity;
+            videoPlayer.currentTime = Math.min(maxT, (videoPlayer.currentTime || 0) + 85);
+            showToast('오프닝 스킵 (+85초)');
+        });
+    }
+
+    // Multi-Audio track selector
+    const audioSel = document.getElementById('audio-select');
+    if (audioSel) {
+        audioSel.addEventListener('change', () => {
+            if (!activeVideo || !videoPlayer) return;
+            const nextAudio = parseInt(audioSel.value, 10) || 0;
+            activeAudioTrackNum = nextAudio;
+            const pos = isFinite(videoPlayer.currentTime) ? videoPlayer.currentTime : 0;
+            showToast('오디오 트랙 전환 중...');
+            attachVideoSource(activeVideo, true, pos);
+        });
+    }
+
+    // Media & Codec Info Popover
+    const infoBtn = document.getElementById('btn-media-info');
+    const infoPop = document.getElementById('media-info-popover');
+    if (infoBtn && infoPop) {
+        infoBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (infoPop.style.display === 'block') {
+                infoPop.style.display = 'none';
+                return;
+            }
+            if (!activeVideo) return;
+            const res = (videoPlayer && videoPlayer.videoWidth)
+                ? `${videoPlayer.videoWidth} × ${videoPlayer.videoHeight}`
+                : '확인 중';
+            const modeStr = isHlsRemuxActive ? 'HLS v7 실시간 리먹싱' : '원본 직접 재생';
+            const vCodec = (activeMediaProbeInfo && activeMediaProbeInfo.video_codec) ? activeMediaProbeInfo.video_codec : (activeVideo.ext || '').toUpperCase();
+            const aList = (activeMediaProbeInfo && Array.isArray(activeMediaProbeInfo.audio_tracks)) ? activeMediaProbeInfo.audio_tracks : [];
+            const aCodec = aList.length > 0 ? aList.map(a => a.codec).join(' / ') : '기본 오디오';
+            const subEngine = (typeof isJassubActive !== 'undefined' && isJassubActive)
+                ? 'JASSUB (libass WASM)'
+                : (useIOSNativeCaptions() ? 'iOS 네이티브 WebVTT' : '웹 텍스트 오버레이');
+            infoPop.innerHTML = `
+                <div class="media-info-row"><span class="media-info-key">해상도</span><span class="media-info-val">${escapeHtml(res)}</span></div>
+                <div class="media-info-row"><span class="media-info-key">재생 방식</span><span class="media-info-val">${escapeHtml(modeStr)}</span></div>
+                <div class="media-info-row"><span class="media-info-key">비디오 코덱</span><span class="media-info-val">${escapeHtml(vCodec)}</span></div>
+                <div class="media-info-row"><span class="media-info-key">오디오</span><span class="media-info-val">${escapeHtml(aCodec)}</span></div>
+                <div class="media-info-row"><span class="media-info-key">자막 엔진</span><span class="media-info-val">${escapeHtml(subEngine)}</span></div>
+                <div class="media-info-row"><span class="media-info-key">파일 크기</span><span class="media-info-val">${escapeHtml(activeVideo.size_formatted || '-')}</span></div>
+            `;
+            infoPop.style.display = 'block';
+        });
+        document.addEventListener('click', (e) => {
+            if (infoPop.style.display === 'block' && !infoPop.contains(e.target) && e.target !== infoBtn) {
+                infoPop.style.display = 'none';
+            }
+        });
+    }
+
+    // Mobile Double-Tap Left/Right ±10s Seek Gesture
+    const rippleL = document.getElementById('seek-ripple-left');
+    const rippleR = document.getElementById('seek-ripple-right');
+    let lastTapTime = 0;
+    let lastTapSide = '';
+    function flashSeekRipple(el) {
+        if (!el) return;
+        el.classList.remove('show');
+        void el.offsetWidth;
+        el.classList.add('show');
+    }
+    if (videoWrapper) {
+        videoWrapper.addEventListener('touchend', (e) => {
+            if (!videoPlayer || !e.changedTouches || e.changedTouches.length !== 1) return;
+            if (e.target && e.target.closest && e.target.closest('button, .resume-banner, .media-info-popover')) return;
+            const touch = e.changedTouches[0];
+            const rect = videoWrapper.getBoundingClientRect();
+            const relY = touch.clientY - rect.top;
+            if (rect.height > 90 && relY > rect.height - 56) return;
+            const relX = (touch.clientX - rect.left) / Math.max(1, rect.width);
+            const side = relX < 0.35 ? 'left' : (relX > 0.65 ? 'right' : '');
+            if (!side) {
+                lastTapTime = 0;
+                return;
+            }
+            const now = Date.now();
+            if (side === lastTapSide && (now - lastTapTime) < 300) {
+                lastTapTime = 0;
+                const delta = side === 'left' ? -10 : 10;
+                const maxT = (videoPlayer.duration && isFinite(videoPlayer.duration)) ? videoPlayer.duration : Infinity;
+                videoPlayer.currentTime = Math.min(maxT, Math.max(0, (videoPlayer.currentTime || 0) + delta));
+                flashSeekRipple(side === 'left' ? rippleL : rippleR);
+            } else {
+                lastTapTime = now;
+                lastTapSide = side;
+            }
+        }, { passive: true });
+    }
 })();
 
 // =========================================================================
