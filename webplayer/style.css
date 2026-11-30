@@ -1602,20 +1602,6 @@ video::cue {
     opacity: 1;
 }
 
-.ass-engine-badge {
-    display: inline-flex;
-    align-items: center;
-    padding: 2px 7px;
-    border-radius: 999px;
-    font-size: 0.7rem;
-    font-weight: 700;
-    letter-spacing: 0.03em;
-    color: #e9d5ff;
-    background: rgba(168, 85, 247, 0.2);
-    border: 1px solid rgba(168, 85, 247, 0.45);
-    white-space: nowrap;
-}
-
 /* Settings Modal Overlay (matches Player #0f172a / #182235 / #38bdf8 palette) */
 .settings-overlay {
     display: none;
@@ -2055,69 +2041,7 @@ video::cue {
     transform: scale(0.93);
 }
 
-/* 4. Copy Button Icon Morph */
-.btn-copy-motion .copy-icon-wrap {
-    position: relative;
-    width: 12px;
-    height: 12px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-}
-
-.btn-copy-motion .icon-copy,
-.btn-copy-motion .icon-check {
-    position: absolute;
-    inset: 0;
-    transition: transform 0.26s cubic-bezier(0.22, 1.35, 0.36, 1), opacity 0.18s ease;
-}
-
-.btn-copy-motion .icon-check {
-    opacity: 0;
-    transform: scale(0.4) rotate(-25deg);
-    color: #4ade80;
-}
-
-.btn-copy-motion.is-copied {
-    border-color: rgba(74, 222, 128, 0.5) !important;
-    background-color: rgba(34, 197, 94, 0.16) !important;
-    color: #86efac !important;
-}
-
-.btn-copy-motion.is-copied .icon-copy {
-    opacity: 0;
-    transform: scale(0.4) rotate(25deg);
-}
-
-.btn-copy-motion.is-copied .icon-check {
-    opacity: 1;
-    transform: scale(1) rotate(0deg);
-}
-
-/* 5. Liquid Glass Player Surfaces & Tactile Spring Toggle Switch */
-.modal-dialog {
-    background: rgba(15, 23, 42, 0.9);
-    border: 1px solid rgba(148, 163, 184, 0.22);
-    box-shadow: 0 28px 64px -12px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.05);
-}
-
-.modal-header {
-    background: linear-gradient(180deg, rgba(28, 40, 62, 0.92) 0%, rgba(20, 29, 46, 0.92) 100%);
-    backdrop-filter: blur(14px) saturate(140%);
-    -webkit-backdrop-filter: blur(14px) saturate(140%);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
-}
-
-.modal-footer {
-    background: linear-gradient(180deg, rgba(18, 26, 42, 0.94) 0%, rgba(13, 19, 32, 0.96) 100%);
-    backdrop-filter: blur(14px) saturate(140%);
-    -webkit-backdrop-filter: blur(14px) saturate(140%);
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
-}
-
+/* Tactile Spring Toggle Switch & Exit Pseudo-FS Shadow */
 .btn-exit-pseudo-fs {
     backdrop-filter: blur(16px) saturate(160%);
     -webkit-backdrop-filter: blur(16px) saturate(160%);
@@ -2849,24 +2773,6 @@ video::cue {
     100% { opacity: 0; transform: translateY(-50%) scale(1.1); }
 }
 
-.media-info-popover {
-    position: absolute;
-    left: 12px;
-    bottom: 58px;
-    z-index: 2147483645;
-    max-width: min(340px, calc(100% - 24px));
-    padding: 10px 13px;
-    border-radius: 10px;
-    background: rgba(13, 20, 36, 0.92);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-    border: 1px solid rgba(56, 189, 248, 0.35);
-    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.6);
-    color: #e2e8f0;
-    font-size: 0.76rem;
-    line-height: 1.55;
-}
-
 .media-info-row {
     display: flex;
     justify-content: space-between;
@@ -3038,6 +2944,8 @@ video::cue {
 .modal-header {
     padding: 10px 14px;
     background: linear-gradient(180deg, rgba(16, 23, 38, 0.96) 0%, rgba(11, 16, 28, 0.96) 100%);
+    backdrop-filter: blur(14px) saturate(140%);
+    -webkit-backdrop-filter: blur(14px) saturate(140%);
     border-bottom: 1px solid rgba(255, 255, 255, 0.06);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
 }
@@ -3098,6 +3006,8 @@ video::cue {
     padding: 10px 14px;
     gap: 8px 14px;
     background: linear-gradient(180deg, rgba(11, 16, 28, 0.98) 0%, rgba(8, 12, 22, 0.99) 100%);
+    backdrop-filter: blur(14px) saturate(140%);
+    -webkit-backdrop-filter: blur(14px) saturate(140%);
     border-top: 1px solid rgba(255, 255, 255, 0.06);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
