@@ -87,8 +87,6 @@ const syncResetBtn = document.getElementById('sync-reset');
 const subBgToggleBtn = document.getElementById('sub-bg-toggle');
 const fontDecreaseBtn = document.getElementById('font-decrease');
 const fontIncreaseBtn = document.getElementById('font-increase');
-const directLinkBtn = document.getElementById('direct-link-btn');
-const downloadLink = document.getElementById('download-link');
 
 const modalDialog = document.querySelector('.modal-dialog');
 const modalHeader = document.querySelector('.modal-header');
@@ -348,13 +346,84 @@ function playPrevVideo() {
     }
 }
 
-// Auto-play next video when current video ends!
-// Mark current video completed BEFORE playNextVideo() overwrites activeVideo.
+// Auto-play next video countdown card when current video ends!
+// Mark current video completed BEFORE transitioning so watch progress is accurate.
+let _upNextTimer = null;
+let _upNextTargetVideo = null;
+
+function cancelUpNextCountdown() {
+    if (_upNextTimer) {
+        clearInterval(_upNextTimer);
+        _upNextTimer = null;
+    }
+    _upNextTargetVideo = null;
+    const card = document.getElementById('upnext-card');
+    if (card) card.style.display = 'none';
+}
+
+function startUpNextCountdown(nextVideo) {
+    cancelUpNextCountdown();
+    if (!nextVideo) return;
+    const card = document.getElementById('upnext-card');
+    const secEl = document.getElementById('upnext-sec');
+    const titleEl = document.getElementById('upnext-title');
+    if (!card || !secEl || !titleEl) {
+        showToast(`다음 영상 자동 재생: ${nextVideo.name}`);
+        openPlayer(encodeURIComponent(nextVideo.rel_path));
+        return;
+    }
+    _upNextTargetVideo = nextVideo;
+    let remaining = 5;
+    titleEl.textContent = nextVideo.name;
+    secEl.textContent = String(remaining);
+    card.style.display = 'flex';
+    _upNextTimer = setInterval(() => {
+        remaining--;
+        if (remaining <= 0) {
+            const target = _upNextTargetVideo;
+            cancelUpNextCountdown();
+            if (target && playerModal && playerModal.classList.contains('active')) {
+                showToast(`다음 영상 자동 재생: ${target.name}`);
+                openPlayer(encodeURIComponent(target.rel_path));
+            }
+        } else {
+            secEl.textContent = String(remaining);
+        }
+    }, 1000);
+}
+
+const btnUpNextNow = document.getElementById('btn-upnext-now');
+const btnUpNextCancel = document.getElementById('btn-upnext-cancel');
+if (btnUpNextNow) {
+    btnUpNextNow.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const target = _upNextTargetVideo;
+        cancelUpNextCountdown();
+        if (target) openPlayer(encodeURIComponent(target.rel_path));
+    });
+}
+if (btnUpNextCancel) {
+    btnUpNextCancel.addEventListener('click', (e) => {
+        e.stopPropagation();
+        cancelUpNextCountdown();
+    });
+}
+videoPlayer.addEventListener('play', () => {
+    if (_upNextTimer) cancelUpNextCountdown();
+});
+
 videoPlayer.addEventListener('ended', () => {
     if (typeof markActiveVideoCompleted === 'function') {
         markActiveVideoCompleted();
     }
-    playNextVideo();
+    const playlist = getActivePlaylist();
+    if (!playlist || playlist.length === 0 || !activeVideo) return;
+    const currentIndex = playlist.findIndex(v => v.rel_path === activeVideo.rel_path);
+    if (currentIndex !== -1 && currentIndex + 1 < playlist.length) {
+        startUpNextCountdown(playlist[currentIndex + 1]);
+    } else {
+        showToast('마지막 영상입니다.');
+    }
 });
 
 if (prevVideoBtn) prevVideoBtn.addEventListener('click', playPrevVideo);
@@ -1050,10 +1119,26 @@ if (videoPlayer) {
 // -------------------------------------------------------------
 let currentLoadDataAbortController = null;
 let currentLoadDataSeq = 0;
+let _isInternalHistoryBack = false;
 
-async function loadData(dir = currentDir, mode = currentMode) {
+function pushNavHistoryState(mode, dir, playerOpen = false) {
+    try {
+        const cur = history.state;
+        if (cur && cur.mcNav && cur.mode === mode && cur.dir === dir && !!cur.playerOpen === !!playerOpen) {
+            return;
+        }
+        history.pushState({ mcNav: true, mode: mode, dir: dir, playerOpen: !!playerOpen }, '');
+    } catch (e) {}
+}
+
+async function loadData(dir = currentDir, mode = currentMode, skipHistoryPush = false) {
+    const prevMode = currentMode;
+    const prevDir = currentDir;
     currentMode = mode;
     currentDir = dir;
+    if (!skipHistoryPush && (prevMode !== mode || prevDir !== dir)) {
+        pushNavHistoryState(currentMode, currentDir, false);
+    }
     
     if (modeFolderBtn && modeAllBtn) {
         modeFolderBtn.classList.toggle('active', currentMode === 'folder');
@@ -1264,10 +1349,32 @@ async function ensureAllVideosSearchIndex() {
     }
 }
 
+const UNWATCHED_ONLY_KEY = 'mycloud_unwatched_only_v1';
+let unwatchedOnly = safeGetItem(UNWATCHED_ONLY_KEY, 'false') === 'true';
+const unwatchedFilterBtn = document.getElementById('btn-unwatched-filter');
+if (unwatchedFilterBtn) {
+    unwatchedFilterBtn.classList.toggle('active', unwatchedOnly);
+    unwatchedFilterBtn.addEventListener('click', () => {
+        unwatchedOnly = !unwatchedOnly;
+        safeSetItem(UNWATCHED_ONLY_KEY, unwatchedOnly ? 'true' : 'false');
+        unwatchedFilterBtn.classList.toggle('active', unwatchedOnly);
+        applySortAndRender();
+        showToast(unwatchedOnly ? '미시청 영상만 표시합니다.' : '모든 영상을 표시합니다.');
+    });
+}
+
+function filterByUnwatched(videos) {
+    if (!unwatchedOnly || !Array.isArray(videos)) return videos;
+    return videos.filter(v => {
+        const wp = (typeof getWatchProgress === 'function') ? getWatchProgress(v.rel_path) : null;
+        return !(wp && wp.done);
+    });
+}
+
 function applySortAndRender() {
     const query = searchInput ? searchInput.value.toLowerCase().trim() : '';
     
-    let targetVideos = getSortedVideos(currentVideos, currentSort);
+    let targetVideos = filterByUnwatched(getSortedVideos(currentVideos, currentSort));
     let targetDirs = getSortedDirs(currentDirs, currentSort);
     
     if (query) {
@@ -1283,7 +1390,7 @@ function applySortAndRender() {
                 const scoped = currentDir
                     ? _allVideosSearchCache.filter(v => v.folder === currentDir || (v.folder && v.folder.startsWith(prefix)))
                     : _allVideosSearchCache;
-                targetVideos = getSortedVideos(scoped, currentSort).filter(v => (v._searchKey || v.name.toLowerCase()).includes(query));
+                targetVideos = filterByUnwatched(getSortedVideos(scoped, currentSort)).filter(v => (v._searchKey || v.name.toLowerCase()).includes(query));
             } else {
                 targetVideos = targetVideos.filter(v => (v._searchKey || v.name.toLowerCase()).includes(query));
                 // Load full index once in background so subfolder files appear immediately
@@ -1716,10 +1823,12 @@ window.openPlayer = async function(encodedRelPath) {
     }
     if (!video) return;
 
+    cancelUpNextCountdown();
     // Save previous video's watch progress before switching (e.g. Next/Prev button)
     if (activeVideo && activeVideo.rel_path !== video.rel_path && typeof saveCurrentWatchProgress === 'function') {
         saveCurrentWatchProgress(true);
     }
+    const wasPlayerOpen = !!(playerModal && playerModal.classList.contains('active'));
     activeVideo = video;
     activeAudioTrackNum = 0;
     activeMediaProbeInfo = null;
@@ -1735,10 +1844,12 @@ window.openPlayer = async function(encodedRelPath) {
     } else if (playerTitle) {
         playerTitle.textContent = video.name;
     }
-    if (downloadLink) downloadLink.href = video.url;
     // Activate modal BEFORE attaching media & calling play() so <video> is visible
     // in the render tree during the user gesture (required by iOS Safari).
     playerModal.classList.add('active');
+    if (!wasPlayerOpen) {
+        pushNavHistoryState(currentMode, currentDir, true);
+    }
     if (videoPlayer) void videoPlayer.offsetWidth;
     applySubtitleStyle();
 
@@ -2508,7 +2619,8 @@ if (minimizeBtn) {
     minimizeBtn.addEventListener('click', toggleMinimize);
 }
 
-function closePlayer() {
+function closePlayer(fromPopState = false) {
+    cancelUpNextCountdown();
     if (typeof saveCurrentWatchProgress === 'function') {
         saveCurrentWatchProgress(true);
     }
@@ -2553,9 +2665,13 @@ function closePlayer() {
     activeVideo = null;
     document.title = 'MyCloud Media Player';
     applySortAndRender();
+    if (!fromPopState && history.state && history.state.mcNav && history.state.playerOpen) {
+        _isInternalHistoryBack = true;
+        try { history.back(); } catch (e) { _isInternalHistoryBack = false; }
+    }
 }
 
-closePlayerBtn.addEventListener('click', closePlayer);
+closePlayerBtn.addEventListener('click', () => closePlayer(false));
 
 document.addEventListener('keydown', (e) => {
     // Suppress player hotkeys when typing in search input, textareas, or dropdowns
@@ -2669,47 +2785,6 @@ document.addEventListener('keydown', (e) => {
         }
     }
 });
-
-let copyBtnResetTimer = null;
-if (directLinkBtn) {
-    directLinkBtn.addEventListener('click', async () => {
-        if (!activeVideo) return;
-        const fullUrl = window.location.origin + activeVideo.url;
-        let copied = false;
-        try {
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-                await navigator.clipboard.writeText(fullUrl);
-                copied = true;
-            }
-        } catch (e) {}
-        if (!copied) {
-            try {
-                const ta = document.createElement('textarea');
-                ta.value = fullUrl;
-                ta.style.position = 'fixed';
-                ta.style.opacity = '0';
-                document.body.appendChild(ta);
-                ta.select();
-                copied = document.execCommand('copy');
-                document.body.removeChild(ta);
-            } catch (e) {}
-        }
-        if (copied) {
-            directLinkBtn.classList.add('is-copied');
-            const lbl = directLinkBtn.querySelector('.copy-label');
-            if (lbl) lbl.textContent = '복사됨';
-            if (copyBtnResetTimer) clearTimeout(copyBtnResetTimer);
-            copyBtnResetTimer = setTimeout(() => {
-                directLinkBtn.classList.remove('is-copied');
-                if (lbl) lbl.textContent = '링크';
-                copyBtnResetTimer = null;
-            }, 1500);
-            showToast('동영상 주소가 클립보드에 복사되었습니다!');
-        } else {
-            showToast('클립보드 복사를 지원하지 않는 환경입니다.');
-        }
-    });
-}
 
 let searchDebounceTimer = null;
 function syncClearSearchVisibility() {
@@ -2839,9 +2914,66 @@ window.addEventListener('resize', () => {
     if (typeof resizeJassubIfActive === 'function') resizeJassubIfActive();
 });
 
+// Persist video volume & mute state across sessions per device
+const VOLUME_STATE_KEY = 'mycloud_volume_state_v1';
+(function initVolumePersistence() {
+    if (!videoPlayer) return;
+    try {
+        const raw = safeGetItem(VOLUME_STATE_KEY, '');
+        if (raw) {
+            const st = JSON.parse(raw);
+            if (st && typeof st.v === 'number' && isFinite(st.v) && st.v >= 0 && st.v <= 1) {
+                videoPlayer.volume = st.v;
+            }
+            if (st && typeof st.m === 'boolean') {
+                videoPlayer.muted = st.m;
+            }
+        }
+    } catch (e) {}
+    videoPlayer.addEventListener('volumechange', () => {
+        try {
+            safeSetItem(VOLUME_STATE_KEY, JSON.stringify({
+                v: Math.round(videoPlayer.volume * 100) / 100,
+                m: !!videoPlayer.muted
+            }));
+        } catch (e) {}
+    });
+})();
+
+// Browser Back Button & Mobile Swipe-Back Navigation
+window.addEventListener('popstate', (e) => {
+    if (_isInternalHistoryBack) {
+        _isInternalHistoryBack = false;
+        return;
+    }
+    const settingsModalEl = document.getElementById('settings-modal');
+    if (settingsModalEl && settingsModalEl.classList.contains('active')) {
+        const closeBtn = document.getElementById('close-settings-btn');
+        if (closeBtn) closeBtn.click();
+        else settingsModalEl.classList.remove('active');
+        pushNavHistoryState(currentMode, currentDir, !!(playerModal && playerModal.classList.contains('active')));
+        return;
+    }
+    if (isIosPseudoFullscreen) {
+        setIosPseudoFullscreen(false);
+        pushNavHistoryState(currentMode, currentDir, true);
+        return;
+    }
+    if (playerModal && playerModal.classList.contains('active')) {
+        closePlayer(true);
+        return;
+    }
+    if (e.state && e.state.mcNav) {
+        loadData(e.state.dir || '', e.state.mode || 'folder', true);
+    }
+});
+
 document.addEventListener('DOMContentLoaded', async () => {
     applySubtitleStyle();
     setLayoutMode(currentLayout);
+    try {
+        history.replaceState({ mcNav: true, mode: currentMode, dir: currentDir, playerOpen: false }, '');
+    } catch (e) {}
 
     // Check for auto-open video param from WebExplorer or direct link (e.g. ?open=Path/To/Video.mkv)
     const urlParams = new URLSearchParams(window.location.search);
@@ -3192,11 +3324,7 @@ async function fetchFontIndexForPaths(paths, useCache = true) {
     return { success: false, available_fonts: {}, folder_stats: {}, fonts: [] };
 }
 
-function updateAssEngineBadge(active) {
-    const badge = document.getElementById('ass-engine-badge');
-    if (badge) {
-        badge.style.display = active ? 'inline-flex' : 'none';
-    }
+function updateAssEngineBadge() {
     if (typeof syncWrapperFsControl === 'function') {
         syncWrapperFsControl();
     }
@@ -4118,7 +4246,7 @@ function updateAudioTrackSelector(tracks) {
     if (videoWrapper) {
         videoWrapper.addEventListener('touchend', (e) => {
             if (!videoPlayer || !e.changedTouches || e.changedTouches.length !== 1) return;
-            if (e.target && e.target.closest && e.target.closest('button, .resume-banner, .media-info-popover')) return;
+            if (e.target && e.target.closest && e.target.closest('button, .resume-banner, .media-info-popover, .upnext-card')) return;
             const touch = e.changedTouches[0];
             const rect = videoWrapper.getBoundingClientRect();
             const relY = touch.clientY - rect.top;

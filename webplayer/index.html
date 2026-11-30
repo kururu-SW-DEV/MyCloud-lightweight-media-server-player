@@ -12,7 +12,7 @@
     <link rel="manifest" href="manifest.webmanifest?v=20261126_1">
     <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2338bdf8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2' y='4' width='20' height='16' rx='2.5'%3E%3C/rect%3E%3Cpolygon points='10 9 15 12 10 15 10 9' fill='%2338bdf8'%3E%3C/polygon%3E%3C/svg%3E">
-    <link rel="stylesheet" href="style.css?v=20261129_4">
+    <link rel="stylesheet" href="style.css?v=20261130_3">
 </head>
 <body>
     <div class="app-container">
@@ -90,6 +90,7 @@
                             <span class="toggle-text-short">표시</span>
                         </button>
                     </div>
+                    <button id="btn-unwatched-filter" class="btn-filter-unwatched" type="button" title="시청 완료된 영상을 숨기고 안 본 영상만 보기">미시청만</button>
                     <select id="sort-select" class="sort-select" title="정렬 기준">
                         <option value="name_asc" selected>이름순 (오름차순)</option>
                         <option value="name_desc">이름순 (내림차순)</option>
@@ -172,6 +173,14 @@
                     <div id="resume-banner" class="resume-banner" style="display:none;">
                         <span id="resume-banner-text">이어서 재생</span>
                         <button id="btn-restart-video" class="resume-restart-btn" type="button">처음부터</button>
+                    </div>
+                    <div id="upnext-card" class="upnext-card" style="display:none;" role="status" aria-live="polite">
+                        <div class="upnext-label">다음 화 자동 재생 <span id="upnext-sec" class="upnext-sec">5</span>초</div>
+                        <div id="upnext-title" class="upnext-title"></div>
+                        <div class="upnext-actions">
+                            <button id="btn-upnext-now" class="upnext-btn-now" type="button">지금 재생</button>
+                            <button id="btn-upnext-cancel" class="upnext-btn-cancel" type="button">취소</button>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -306,6 +315,6 @@
     <div id="toast" class="toast"></div>
 
     <script src="jassub/jassub.umd.js?v=1.7.17"></script>
-    <script src="app.js?v=20261130_2"></script>
+    <script src="app.js?v=20261130_4"></script>
 </body>
 </html>
