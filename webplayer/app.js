@@ -1354,32 +1354,10 @@ async function ensureAllVideosSearchIndex() {
     }
 }
 
-const UNWATCHED_ONLY_KEY = 'mycloud_unwatched_only_v1';
-let unwatchedOnly = safeGetItem(UNWATCHED_ONLY_KEY, 'false') === 'true';
-const unwatchedFilterBtn = document.getElementById('btn-unwatched-filter');
-if (unwatchedFilterBtn) {
-    unwatchedFilterBtn.classList.toggle('active', unwatchedOnly);
-    unwatchedFilterBtn.addEventListener('click', () => {
-        unwatchedOnly = !unwatchedOnly;
-        safeSetItem(UNWATCHED_ONLY_KEY, unwatchedOnly ? 'true' : 'false');
-        unwatchedFilterBtn.classList.toggle('active', unwatchedOnly);
-        applySortAndRender();
-        showToast(unwatchedOnly ? '미시청 영상만 표시합니다.' : '모든 영상을 표시합니다.');
-    });
-}
-
-function filterByUnwatched(videos) {
-    if (!unwatchedOnly || !Array.isArray(videos)) return videos;
-    return videos.filter(v => {
-        const wp = (typeof getWatchProgress === 'function') ? getWatchProgress(v.rel_path) : null;
-        return !(wp && wp.done);
-    });
-}
-
 function applySortAndRender() {
     const query = searchInput ? searchInput.value.toLowerCase().trim() : '';
     
-    let targetVideos = filterByUnwatched(getSortedVideos(currentVideos, currentSort));
+    let targetVideos = getSortedVideos(currentVideos, currentSort);
     let targetDirs = getSortedDirs(currentDirs, currentSort);
     
     if (query) {
@@ -1395,7 +1373,7 @@ function applySortAndRender() {
                 const scoped = currentDir
                     ? _allVideosSearchCache.filter(v => v.folder === currentDir || (v.folder && v.folder.startsWith(prefix)))
                     : _allVideosSearchCache;
-                targetVideos = filterByUnwatched(getSortedVideos(scoped, currentSort)).filter(v => (v._searchKey || v.name.toLowerCase()).includes(query));
+                targetVideos = getSortedVideos(scoped, currentSort).filter(v => (v._searchKey || v.name.toLowerCase()).includes(query));
             } else {
                 targetVideos = targetVideos.filter(v => (v._searchKey || v.name.toLowerCase()).includes(query));
                 // Load full index once in background so subfolder files appear immediately
@@ -3473,6 +3451,35 @@ async function activateAssRendererIfEnabled(assText) {
     let pickerCurrentPath = '';
     let allStatsCache = {};
     let settingsRefreshSeq = 0;
+    let assSettingsDirty = false;
+    const playbackSectionEl = document.getElementById('settings-playback-section');
+    const settingsMediaInfoEl = document.getElementById('settings-media-info');
+
+    function renderSettingsMediaInfo() {
+        const isOpenWithVideo = !!(activeVideo && playerModal && playerModal.classList.contains('active'));
+        if (playbackSectionEl) {
+            playbackSectionEl.style.display = isOpenWithVideo ? 'block' : 'none';
+        }
+        if (!isOpenWithVideo || !settingsMediaInfoEl) return;
+        const res = (videoPlayer && videoPlayer.videoWidth)
+            ? `${videoPlayer.videoWidth} × ${videoPlayer.videoHeight}`
+            : '확인 중';
+        const modeStr = isHlsRemuxActive ? 'HLS v7 리먹싱' : '원본 직접 재생';
+        const vCodec = (activeMediaProbeInfo && activeMediaProbeInfo.video_codec) ? activeMediaProbeInfo.video_codec : (activeVideo.ext || '').toUpperCase();
+        const aList = (activeMediaProbeInfo && Array.isArray(activeMediaProbeInfo.audio_tracks)) ? activeMediaProbeInfo.audio_tracks : [];
+        const aCodec = aList.length > 0 ? aList.map(a => a.codec).join(' / ') : '기본 오디오';
+        const subEngine = (typeof isJassubActive !== 'undefined' && isJassubActive)
+            ? 'JASSUB (libass)'
+            : (useIOSNativeCaptions() ? 'iOS WebVTT' : '웹 오버레이');
+        settingsMediaInfoEl.innerHTML = `
+            <div class="media-info-row"><span class="media-info-key">해상도</span><span class="media-info-val">${escapeHtml(res)}</span></div>
+            <div class="media-info-row"><span class="media-info-key">재생 방식</span><span class="media-info-val">${escapeHtml(modeStr)}</span></div>
+            <div class="media-info-row"><span class="media-info-key">비디오</span><span class="media-info-val">${escapeHtml(vCodec)}</span></div>
+            <div class="media-info-row"><span class="media-info-key">오디오</span><span class="media-info-val">${escapeHtml(aCodec)}</span></div>
+            <div class="media-info-row"><span class="media-info-key">자막 엔진</span><span class="media-info-val">${escapeHtml(subEngine)}</span></div>
+            <div class="media-info-row"><span class="media-info-key">파일 크기</span><span class="media-info-val">${escapeHtml(activeVideo.size_formatted || '-')}</span></div>
+        `;
+    }
 
     function updateSummaryAndFallback() {
         const enabledFonts = [];
@@ -3566,6 +3573,7 @@ async function activateAssRendererIfEnabled(assText) {
                     // Update in-place without refetching or destroying the toggle DOM
                     // so rapid OFF -> ON taps work immediately and keep the spring animation smooth
                     folder.enabled = e.target.checked;
+                    assSettingsDirty = true;
                     saveAssSettings();
                     card.classList.toggle('enabled', folder.enabled);
                     const curSt = allStatsCache[folder.path] || { exists: true, count: 0 };
@@ -3574,6 +3582,7 @@ async function activateAssRendererIfEnabled(assText) {
                 });
                 card.querySelector('.font-folder-remove').addEventListener('click', () => {
                     assSettings.fontFolders.splice(idx, 1);
+                    assSettingsDirty = true;
                     saveAssSettings();
                     refreshSettingsUI(false);
                 });
@@ -3631,14 +3640,17 @@ async function activateAssRendererIfEnabled(assText) {
     }
 
     function openSettingsModal() {
+        assSettingsDirty = false;
         if (pickerBox) pickerBox.style.display = 'none';
+        renderSettingsMediaInfo();
         settingsModal.classList.add('active');
         refreshSettingsUI();
     }
 
     async function closeAndApplySettings() {
         settingsModal.classList.remove('active');
-        if (currentRawAssText && playerModal && playerModal.classList.contains('active')) {
+        if (assSettingsDirty && currentRawAssText && playerModal && playerModal.classList.contains('active')) {
+            assSettingsDirty = false;
             await activateAssRendererIfEnabled(currentRawAssText);
             showToast(assSettings.assEnabled ? 'ASS 렌더링 및 폰트 설정이 적용되었습니다.' : '기본 텍스트 자막 모드로 전환되었습니다.');
         }
@@ -3661,12 +3673,14 @@ async function activateAssRendererIfEnabled(assText) {
     if (chkAssEnabled) {
         chkAssEnabled.addEventListener('change', () => {
             assSettings.assEnabled = chkAssEnabled.checked;
+            assSettingsDirty = true;
             saveAssSettings();
         });
     }
     if (selFallbackFont) {
         selFallbackFont.addEventListener('change', () => {
             assSettings.fallbackFont = selFallbackFont.value || '';
+            assSettingsDirty = true;
             saveAssSettings();
         });
     }
@@ -3693,6 +3707,7 @@ async function activateAssRendererIfEnabled(assText) {
                 return;
             }
             assSettings.fontFolders.push({ path: pickerCurrentPath, enabled: true });
+            assSettingsDirty = true;
             saveAssSettings();
             if (pickerBox) pickerBox.style.display = 'none';
             refreshSettingsUI();

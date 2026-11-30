@@ -2902,31 +2902,6 @@ video::cue {
 }
 
 
-/* Unwatched-Only Filter Toggle */
-.btn-filter-unwatched {
-    height: 32px;
-    padding: 0 11px;
-    border-radius: 8px;
-    border: 1px solid var(--border-color, rgba(255, 255, 255, 0.14));
-    background: rgba(15, 23, 42, 0.72);
-    color: var(--text-muted);
-    font-family: var(--font-stack);
-    font-size: 0.78rem;
-    font-weight: 600;
-    cursor: pointer;
-    white-space: nowrap;
-    transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
-}
-.btn-filter-unwatched:hover {
-    color: var(--text-main, #f8fafc);
-    border-color: rgba(148, 163, 184, 0.45);
-}
-.btn-filter-unwatched.active {
-    background: rgba(56, 189, 248, 0.18);
-    border-color: rgba(56, 189, 248, 0.65);
-    color: #7dd3fc;
-}
-
 /* Up-Next Autoplay Countdown Card */
 .upnext-card {
     position: absolute;
@@ -2999,11 +2974,6 @@ video::cue {
     background: rgba(255, 255, 255, 0.15);
 }
 @media (max-width: 640px) {
-    .btn-filter-unwatched {
-        height: 28px;
-        padding: 0 9px;
-        font-size: 0.74rem;
-    }
     .upnext-card {
         right: 10px;
         bottom: 56px;
@@ -3022,4 +2992,243 @@ video::cue {
     border-color: rgba(56, 189, 248, 0.72) !important;
     background: rgba(56, 189, 248, 0.18) !important;
     color: #7dd3fc !important;
+}
+
+/* Settings Modal Playback Tools & Inline Media Info */
+.settings-tool-btn {
+    min-width: 72px;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.settings-media-info-row {
+    display: block !important;
+    padding-top: 10px !important;
+    padding-bottom: 10px !important;
+}
+.settings-media-info {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 14px;
+    font-size: 0.76rem;
+}
+.settings-media-info .media-info-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+}
+@media (max-width: 480px) {
+    .settings-media-info {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* =========================================================================
+   Cinema-Grade Refined Player Modal UI (Apple TV / Infuse-inspired)
+   ========================================================================= */
+.modal-dialog {
+    border-radius: 16px;
+    background: #090e18;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow:
+        0 32px 84px -16px rgba(0, 0, 0, 0.92),
+        0 0 0 1px rgba(255, 255, 255, 0.04),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.modal-header {
+    padding: 10px 14px;
+    background: linear-gradient(180deg, rgba(16, 23, 38, 0.96) 0%, rgba(11, 16, 28, 0.96) 100%);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+.modal-header .video-title-display {
+    font-size: 0.92rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: #f1f5f9;
+}
+
+.modal-header-actions {
+    gap: 5px;
+}
+
+.modal-header-actions .btn-small {
+    background: rgba(255, 255, 255, 0.055);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: 8px;
+    color: #cbd5e1;
+    box-shadow: none;
+    transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+}
+
+.modal-header-actions .btn-small:hover {
+    background: rgba(255, 255, 255, 0.12);
+    border-color: rgba(255, 255, 255, 0.14);
+    color: #f8fafc;
+}
+
+.modal-header-actions .btn-small:active {
+    transform: scale(0.94);
+}
+
+.modal-header .btn-close {
+    width: 30px;
+    height: 30px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    color: #94a3b8;
+    font-size: 1.15rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    line-height: 1;
+    transition: background-color 0.16s ease, color 0.16s ease, transform 0.12s ease;
+}
+
+.modal-header .btn-close:hover {
+    background: rgba(239, 68, 68, 0.2);
+    border-color: rgba(239, 68, 68, 0.35);
+    color: #fca5a5;
+}
+
+.modal-footer {
+    padding: 10px 14px;
+    gap: 8px 14px;
+    background: linear-gradient(180deg, rgba(11, 16, 28, 0.98) 0%, rgba(8, 12, 22, 0.99) 100%);
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.modal-dialog .control-group {
+    gap: 6px;
+}
+
+.modal-dialog .footer-row-label {
+    font-size: 0.72rem !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.02em;
+    color: rgba(148, 163, 184, 0.72) !important;
+    min-width: 34px;
+    flex-shrink: 0;
+}
+
+.modal-footer .select-input {
+    background: rgba(255, 255, 255, 0.055);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 9px;
+    color: #f1f5f9;
+    font-size: 0.78rem;
+    font-weight: 500;
+    transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.modal-footer .select-input:hover,
+.modal-footer .select-input:focus {
+    background: rgba(255, 255, 255, 0.085);
+    border-color: rgba(56, 189, 248, 0.5);
+}
+
+.modal-footer .btn-small {
+    background: rgba(255, 255, 255, 0.055);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 9px;
+    color: #cbd5e1;
+    font-weight: 600;
+    box-shadow: none;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+}
+
+.modal-footer .btn-small:hover {
+    background: rgba(255, 255, 255, 0.12);
+    border-color: rgba(255, 255, 255, 0.16);
+    color: #f8fafc;
+}
+
+/* Unified Segmented Capsule for Style & Sync controls */
+.pill-cluster {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px;
+    gap: 2px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.045);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.pill-cluster .btn-small {
+    background: transparent;
+    border: none;
+    border-radius: 7px;
+    height: 26px;
+    padding: 0 9px;
+    color: #cbd5e1;
+}
+
+.pill-cluster .btn-small:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: #f8fafc;
+}
+
+.pill-cluster .sync-value {
+    background: rgba(56, 189, 248, 0.14);
+    border: none;
+    border-radius: 7px;
+    color: #7dd3fc;
+    height: 26px;
+    min-width: 50px;
+    padding: 0 8px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.modal-footer .btn-skip-op-accent {
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.28);
+    color: #7dd3fc;
+    border-radius: 9px;
+    padding: 0 10px;
+}
+
+.modal-footer .btn-skip-op-accent:hover {
+    background: rgba(56, 189, 248, 0.22);
+    border-color: rgba(56, 189, 248, 0.48);
+    color: #e0f2fe;
+}
+
+@media (max-width: 640px) {
+    .modal-dialog {
+        border-radius: 16px;
+    }
+    .drag-handle-icon,
+    .modal-resize-handle {
+        display: none !important;
+    }
+    .modal-header {
+        padding: 8px 10px;
+    }
+    .modal-header .btn-close {
+        width: 28px;
+        height: 28px;
+    }
+    .modal-footer {
+        padding: 9px 11px 11px;
+        gap: 7px;
+    }
+    .control-group-sub {
+        width: 100%;
+    }
+    .control-group-sub .select-input {
+        flex: 1 1 0;
+        min-width: 0;
+    }
+    .pill-cluster .btn-small,
+    .pill-cluster .sync-value {
+        height: 24px;
+        font-size: 0.74rem;
+        padding: 0 8px;
+    }
 }
