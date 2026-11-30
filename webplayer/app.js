@@ -1586,6 +1586,14 @@ function updateHlsButtonUI(video) {
     }
 }
 
+function applyCurrentPlaybackSpeed() {
+    if (!videoPlayer || typeof SPEED_STEPS === 'undefined') return;
+    const targetSpeed = SPEED_STEPS[currentSpeedIndex] || 1.0;
+    if (videoPlayer.playbackRate !== targetSpeed) {
+        try { videoPlayer.playbackRate = targetSpeed; } catch (e) {}
+    }
+}
+
 function scheduleAutoPlayRetry(video, resumeTime = 0) {
     if (!videoPlayer) return;
     let seekApplied = !(resumeTime > 0);
@@ -1594,6 +1602,7 @@ function scheduleAutoPlayRetry(video, resumeTime = 0) {
             clearPendingAutoPlayHandlers();
             return;
         }
+        applyCurrentPlaybackSpeed();
         if (!seekApplied && resumeTime > 0 && videoPlayer.readyState >= 1) {
             seekApplied = true;
             try { videoPlayer.currentTime = resumeTime; } catch (e) {}
@@ -1603,6 +1612,7 @@ function scheduleAutoPlayRetry(video, resumeTime = 0) {
         }
     };
     const onPlaying = () => {
+        applyCurrentPlaybackSpeed();
         clearPendingAutoPlayHandlers();
     };
     activeReadyPlayHandler = onReady;
@@ -1654,22 +1664,30 @@ async function attachVideoSource(video, useHls, resumeTime = 0) {
                 startPosition: resumeTime > 0 ? resumeTime : -1
             });
             activeHlsInstance = hls;
+            let hlsFatalRecoveries = 0;
             hls.loadSource(hlsUrl);
             hls.attachMedia(videoPlayer);
             hls.on(HlsLib.Events.MANIFEST_PARSED, () => {
                 if (activeVideo !== video) return;
+                hlsFatalRecoveries = 0;
+                applyCurrentPlaybackSpeed();
                 videoPlayer.play().catch(() => {});
             });
             hls.on(HlsLib.Events.ERROR, (evt, data) => {
                 if (!data || !data.fatal) return;
-                if (data.type === HlsLib.ErrorTypes.NETWORK_ERROR) {
-                    hls.startLoad();
-                } else if (data.type === HlsLib.ErrorTypes.MEDIA_ERROR) {
-                    hls.recoverMediaError();
-                } else {
-                    destroyHlsInstance();
-                    showToast('실시간 HLS 리먹싱 스트림 오류가 발생했습니다.', 4000);
+                hlsFatalRecoveries++;
+                if (hlsFatalRecoveries <= 3) {
+                    if (data.type === HlsLib.ErrorTypes.NETWORK_ERROR) {
+                        hls.startLoad();
+                        return;
+                    }
+                    if (data.type === HlsLib.ErrorTypes.MEDIA_ERROR) {
+                        hls.recoverMediaError();
+                        return;
+                    }
                 }
+                destroyHlsInstance();
+                showToast('실시간 HLS 리먹싱 스트림 오류가 발생했습니다.', 4000);
             });
         } else {
             showToast('이 브라우저는 HLS 스트리밍을 지원하지 않습니다.', 4000);
@@ -1790,15 +1808,16 @@ window.openPlayer = async function(encodedRelPath) {
         
         try {
             const probeResp = await fetch(`api.php?action=probe_subs&video=${encodeURIComponent(video.rel_path)}`, { signal: probeSignal });
-            if (!probeResp.ok) return;
-            const probeData = await probeResp.json();
-            
-            // Guard against race condition: ensure this response matches active video
-            if (!activeVideo || activeVideo.rel_path !== video.rel_path) return;
-            
-            if (probeData.success && Array.isArray(probeData.subtitles)) {
-                embeddedSubs = probeData.subtitles;
-                probeMemoryCache.set(probeCacheKey, probeData);
+            if (probeResp.ok) {
+                const probeData = await probeResp.json();
+                
+                // Guard against race condition: ensure this response matches active video
+                if (!activeVideo || activeVideo.rel_path !== video.rel_path) return;
+                
+                if (probeData.success && Array.isArray(probeData.subtitles)) {
+                    embeddedSubs = probeData.subtitles;
+                    probeMemoryCache.set(probeCacheKey, probeData);
+                }
             }
         } catch (e) {
             if (e.name !== 'AbortError') {
@@ -2478,7 +2497,11 @@ customSubInput.addEventListener('change', async (e) => {
 if (fullscreenBtn) {
     fullscreenBtn.addEventListener('click', toggleFullscreen);
 }
-videoPlayer.addEventListener('dblclick', toggleFullscreen);
+videoPlayer.addEventListener('dblclick', (e) => {
+    const isTouchUi = isIOSDevice() || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+    if (isTouchUi) return;
+    toggleFullscreen(e);
+});
 
 if (minimizeBtn) {
     minimizeBtn.addEventListener('click', toggleMinimize);
@@ -3707,6 +3730,10 @@ function pushProgressToNas(payload, useBeacon = false) {
         if (payload && payload.key) _localDirtyProgressKeys.add(payload.key);
         if (useBeacon && navigator.sendBeacon) {
             navigator.sendBeacon('api.php?action=progress_set', new Blob([body], { type: 'application/json' }));
+            if (payload && payload.key) {
+                const k = payload.key;
+                setTimeout(() => _localDirtyProgressKeys.delete(k), 1500);
+            }
             return;
         }
         fetch('api.php?action=progress_set', {
@@ -3965,7 +3992,7 @@ function renderContinueWatchingBar() {
             delete m[rel];
             persistWatchProgressMap();
             pushProgressToNas({ delete: rel });
-            renderContinueWatchingBar();
+            applySortAndRender();
         });
         card.addEventListener('click', async () => {
             const allList = await ensureAllVideosSearchIndex();
