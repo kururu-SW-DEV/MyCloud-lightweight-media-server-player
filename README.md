@@ -116,8 +116,8 @@ flowchart LR
 
 ### 방법 2: CLI 설치 (macOS / Linux / Windows)
 ```bash
-git clone https://github.com/kururu-SW-DEV/MyCloud-lightweight-media-server-player.git
-cd MyCloud-lightweight-media-server-player
+git clone https://github.com/kururu-SW-DEV/MyCloud-Media-Player.git
+cd MyCloud-Media-Player
 pip install -r requirements.txt
 
 # 대화형 설치

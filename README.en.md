@@ -116,8 +116,8 @@ flowchart LR
 
 ### Option 2: CLI Installer (macOS / Linux / Windows)
 ```bash
-git clone https://github.com/kururu-SW-DEV/MyCloud-lightweight-media-server-player.git
-cd MyCloud-lightweight-media-server-player
+git clone https://github.com/kururu-SW-DEV/MyCloud-Media-Player.git
+cd MyCloud-Media-Player
 pip install -r requirements.txt
 
 # Interactive setup
