@@ -1325,8 +1325,9 @@ video::cue {
         flex-shrink: 0;
     }
     .sort-select {
-        flex: 1;
-        min-width: 130px;
+        flex: 0 1 auto;
+        width: auto;
+        min-width: 0;
     }
     .modal-dialog {
         width: calc(100vw - 12px);
@@ -2625,21 +2626,20 @@ video::cue {
 }
 
 /* =========================================================================
-   Continue Watching Slim Collapsible Strip, Double-Tap Seek Ripples & Info
+   Continue Watching Frameless Cinema Glass Chip Strip
    ========================================================================= */
 .cw-bar {
-    margin-bottom: 14px;
-    padding: 8px 10px;
-    border-radius: 10px;
-    background: rgba(20, 29, 46, 0.72);
-    border: 1px solid var(--border-card);
+    margin-bottom: 16px;
+    padding: 0;
+    background: transparent;
+    border: none;
 }
 
 .cw-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 7px;
+    margin-bottom: 8px;
     padding: 0 2px;
 }
 
@@ -2652,60 +2652,109 @@ video::cue {
 }
 
 .cw-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     font-size: 0.78rem;
     font-weight: 700;
-    color: var(--accent);
-    letter-spacing: 0.01em;
+    color: #94a3b8;
+    letter-spacing: 0.02em;
+}
+
+.cw-title::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: #38bdf8;
+    box-shadow: 0 0 8px rgba(56, 189, 248, 0.75);
 }
 
 .cw-toggle-btn {
-    background: transparent;
-    border: 1px solid rgba(148, 163, 184, 0.22);
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
     color: var(--text-muted);
     font-size: 0.7rem;
     font-weight: 600;
-    padding: 2px 8px;
+    padding: 3px 9px;
     border-radius: 999px;
     cursor: pointer;
-    transition: color 0.15s, border-color 0.15s;
+    transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
 }
 
 .cw-toggle-btn:hover {
     color: var(--text-main);
-    border-color: var(--accent);
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(56, 189, 248, 0.45);
 }
 
 .cw-strip {
     display: flex;
-    gap: 8px;
+    gap: 10px;
     overflow-x: auto;
-    padding-bottom: 2px;
+    padding: 2px 1px 4px;
     scrollbar-width: thin;
     scrollbar-color: rgba(148, 163, 184, 0.25) transparent;
 }
 
 .cw-card {
     position: relative;
-    flex: 0 0 210px;
-    max-width: 220px;
-    padding: 8px 26px 10px 10px;
-    border-radius: 8px;
-    background: rgba(13, 20, 36, 0.88);
-    border: 1px solid rgba(148, 163, 184, 0.16);
+    flex: 0 0 236px;
+    max-width: 248px;
+    padding: 9px 10px 11px 10px;
+    border-radius: 13px;
+    background: rgba(15, 23, 42, 0.78);
+    backdrop-filter: blur(12px) saturate(135%);
+    -webkit-backdrop-filter: blur(12px) saturate(135%);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.06);
     cursor: pointer;
     overflow: hidden;
-    transition: border-color 0.16s, transform 0.16s;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    transition: border-color 0.18s ease, transform 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
 }
 
 .cw-card:hover {
-    border-color: rgba(56, 189, 248, 0.5);
+    background: rgba(20, 30, 52, 0.92);
+    border-color: rgba(56, 189, 248, 0.45);
     transform: translateY(-1px);
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+.cw-play-dot {
+    width: 30px;
+    height: 30px;
+    border-radius: 999px;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(56, 189, 248, 0.16);
+    border: 1px solid rgba(56, 189, 248, 0.36);
+    color: #7dd3fc;
+    transition: background-color 0.16s ease, color 0.16s ease, transform 0.16s ease;
+}
+
+.cw-card:hover .cw-play-dot {
+    background: rgba(56, 189, 248, 0.28);
+    color: #ffffff;
+    transform: scale(1.05);
+}
+
+.cw-card-body {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
 }
 
 .cw-card-name {
-    font-size: 0.78rem;
+    font-size: 0.79rem;
     font-weight: 600;
-    color: var(--text-main);
+    color: #f1f5f9;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -2713,32 +2762,50 @@ video::cue {
 
 .cw-card-meta {
     font-size: 0.69rem;
-    color: var(--text-muted);
-    margin-top: 3px;
+    color: #7dd3fc;
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
 }
 
+.cw-meta-sep {
+    color: rgba(148, 163, 184, 0.55);
+    margin: 0 1px;
+}
+
 .cw-card-del {
-    position: absolute;
-    top: 5px;
-    right: 5px;
-    width: 18px;
-    height: 18px;
-    border-radius: 50%;
-    border: none;
+    width: 22px;
+    height: 22px;
+    border-radius: 999px;
+    flex-shrink: 0;
+    border: 1px solid transparent;
     background: transparent;
-    color: var(--text-muted);
-    font-size: 0.85rem;
+    color: rgba(148, 163, 184, 0.65);
+    font-size: 0.92rem;
     line-height: 1;
     cursor: pointer;
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .cw-card-del:hover {
-    background: rgba(239, 68, 68, 0.22);
+    background: rgba(239, 68, 68, 0.2);
     color: #fca5a5;
+}
+
+.cw-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2px;
+    background: rgba(255, 255, 255, 0.07);
+}
+
+.cw-progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #38bdf8, #7dd3fc);
 }
 
 .seek-ripple {
@@ -2803,7 +2870,7 @@ video::cue {
         display: none;
     }
     .cw-card {
-        flex: 0 0 172px;
+        flex: 0 0 206px;
     }
 }
 

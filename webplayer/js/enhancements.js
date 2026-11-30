@@ -421,10 +421,15 @@ function renderContinueWatchingBar() {
         card.className = 'cw-card';
         card.title = rel;
         card.innerHTML = `
-            <div class="cw-card-name">${escapeHtml(fname)}</div>
-            <div class="cw-card-meta">${formatShortClock(data.t)} / ${formatShortClock(data.d)}</div>
-            <button type="button" class="cw-card-del" title="이어보기에서 제거">&times;</button>
-            <div class="card-progress-track"><div class="card-progress-fill" style="width:${pct}%;"></div></div>
+            <span class="cw-play-dot" aria-hidden="true">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" style="margin-left:1px;"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+            </span>
+            <div class="cw-card-body">
+                <div class="cw-card-name">${escapeHtml(fname)}</div>
+                <div class="cw-card-meta">${formatShortClock(data.t)} <span class="cw-meta-sep">/</span> ${formatShortClock(data.d)}</div>
+            </div>
+            <button type="button" class="cw-card-del" title="이어보기에서 제거" aria-label="이어보기에서 제거">&times;</button>
+            <div class="cw-progress-track"><div class="cw-progress-fill" style="width:${pct}%;"></div></div>
         `;
         card.querySelector('.cw-card-del').addEventListener('click', (e) => {
             e.stopPropagation();
