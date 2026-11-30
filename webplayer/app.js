@@ -416,6 +416,11 @@ videoPlayer.addEventListener('ended', () => {
     if (typeof markActiveVideoCompleted === 'function') {
         markActiveVideoCompleted();
     }
+    if (typeof sleepTimerMode !== 'undefined' && sleepTimerMode === 'end') {
+        if (typeof resetSleepTimer === 'function') resetSleepTimer(false);
+        showToast('이번 화가 끝나 취침 타이머로 재생을 정지했습니다.', 3500);
+        return;
+    }
     const playlist = getActivePlaylist();
     if (!playlist || playlist.length === 0 || !activeVideo) return;
     const currentIndex = playlist.findIndex(v => v.rel_path === activeVideo.rel_path);
@@ -2621,6 +2626,8 @@ if (minimizeBtn) {
 
 function closePlayer(fromPopState = false) {
     cancelUpNextCountdown();
+    if (typeof resetSleepTimer === 'function') resetSleepTimer(false);
+    if (typeof setAspectFill === 'function') setAspectFill(false, true);
     if (typeof saveCurrentWatchProgress === 'function') {
         saveCurrentWatchProgress(true);
     }
@@ -2756,6 +2763,10 @@ document.addEventListener('keydown', (e) => {
         }
         if (e.key === 'f' || e.key === 'F') {
             toggleFullscreen();
+        } else if (e.key === 'z' || e.key === 'Z') {
+            if (!e.ctrlKey && !e.metaKey && !e.altKey && typeof toggleAspectFill === 'function') {
+                toggleAspectFill();
+            }
         } else if (e.key === 'm' || e.key === 'M') {
             toggleMinimize();
         } else if (e.key === 'b' || e.key === 'B') {
@@ -4179,6 +4190,150 @@ function updateAudioTrackSelector(tracks) {
             videoPlayer.currentTime = Math.min(maxT, (videoPlayer.currentTime || 0) + 85);
             showToast('오프닝 스킵 (+85초)');
         });
+    }
+
+    // Aspect Ratio Fill Toggle (contain <-> cover, hotkey: Z)
+    const aspectFillBtn = document.getElementById('btn-aspect-fill');
+    window.isAspectFill = false;
+    window.setAspectFill = function(enable, silent = false) {
+        window.isAspectFill = !!enable;
+        if (videoWrapper) videoWrapper.classList.toggle('aspect-fill', window.isAspectFill);
+        if (aspectFillBtn) {
+            aspectFillBtn.textContent = window.isAspectFill ? '채움' : '비율';
+            aspectFillBtn.classList.toggle('is-active-pill', window.isAspectFill);
+        }
+        if (typeof resizeJassubIfActive === 'function') resizeJassubIfActive();
+        if (!silent) {
+            showToast(window.isAspectFill ? '화면 비율: 꽉 채우기' : '화면 비율: 원본 비율');
+        }
+    };
+    window.toggleAspectFill = function() {
+        window.setAspectFill(!window.isAspectFill, false);
+    };
+    if (aspectFillBtn) {
+        aspectFillBtn.addEventListener('click', () => window.toggleAspectFill());
+    }
+
+    // Sleep Timer (Off -> 15m -> 30m -> 60m -> End of Episode -> Off)
+    const SLEEP_MODES = ['off', '15', '30', '60', 'end'];
+    const sleepTimerBtn = document.getElementById('btn-sleep-timer');
+    let sleepTimerId = null;
+    let sleepTickId = null;
+    let sleepEndAt = 0;
+    window.sleepTimerMode = 'off';
+
+    function updateSleepBtnUI() {
+        if (!sleepTimerBtn) return;
+        const m = window.sleepTimerMode;
+        if (m === 'off') {
+            sleepTimerBtn.textContent = '취침';
+            sleepTimerBtn.classList.remove('is-active-pill');
+        } else if (m === 'end') {
+            sleepTimerBtn.textContent = '취침 끝';
+            sleepTimerBtn.classList.add('is-active-pill');
+        } else {
+            const remMin = Math.max(1, Math.ceil((sleepEndAt - Date.now()) / 60000));
+            sleepTimerBtn.textContent = `취침 ${remMin}m`;
+            sleepTimerBtn.classList.add('is-active-pill');
+        }
+    }
+
+    window.resetSleepTimer = function(showNotice = false) {
+        if (sleepTimerId) { clearTimeout(sleepTimerId); sleepTimerId = null; }
+        if (sleepTickId) { clearInterval(sleepTickId); sleepTickId = null; }
+        sleepEndAt = 0;
+        window.sleepTimerMode = 'off';
+        updateSleepBtnUI();
+        if (showNotice) showToast('취침 타이머 해제');
+    };
+
+    function cycleSleepTimer() {
+        const curIdx = SLEEP_MODES.indexOf(window.sleepTimerMode);
+        const nextMode = SLEEP_MODES[(curIdx + 1) % SLEEP_MODES.length];
+        window.resetSleepTimer(false);
+        window.sleepTimerMode = nextMode;
+        if (nextMode === 'off') {
+            updateSleepBtnUI();
+            showToast('취침 타이머 해제');
+            return;
+        }
+        if (nextMode === 'end') {
+            updateSleepBtnUI();
+            showToast('취침 타이머: 이번 화 종료 시 정지');
+            return;
+        }
+        const mins = parseInt(nextMode, 10);
+        sleepEndAt = Date.now() + mins * 60000;
+        updateSleepBtnUI();
+        showToast(`취침 타이머: ${mins}분 후 정지`);
+        sleepTickId = setInterval(updateSleepBtnUI, 30000);
+        sleepTimerId = setTimeout(() => {
+            window.resetSleepTimer(false);
+            cancelUpNextCountdown();
+            if (videoPlayer && !videoPlayer.paused) {
+                videoPlayer.pause();
+            }
+            showToast('취침 타이머가 완료되어 재생을 일시정지했습니다.', 4000);
+        }, mins * 60000);
+    }
+
+    if (sleepTimerBtn) {
+        sleepTimerBtn.addEventListener('click', cycleSleepTimer);
+    }
+
+    // PNG Snapshot Capture (100% browser-side Canvas)
+    const snapshotBtn = document.getElementById('btn-snapshot');
+    function captureVideoSnapshot() {
+        if (!videoPlayer || !videoPlayer.videoWidth || !videoPlayer.videoHeight) {
+            showToast('영상이 로드된 후 스냅샷을 저장할 수 있습니다.');
+            return;
+        }
+        try {
+            const canvas = document.createElement('canvas');
+            canvas.width = videoPlayer.videoWidth;
+            canvas.height = videoPlayer.videoHeight;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) throw new Error('Canvas unavailable');
+            ctx.drawImage(videoPlayer, 0, 0, canvas.width, canvas.height);
+            // Composite active JASSUB ASS subtitle canvas if present
+            if (typeof isJassubActive !== 'undefined' && isJassubActive && videoWrapper) {
+                const assCanvas = videoWrapper.querySelector('.JASSUB canvas');
+                if (assCanvas && assCanvas.width > 0 && assCanvas.height > 0) {
+                    try { ctx.drawImage(assCanvas, 0, 0, canvas.width, canvas.height); } catch (e) {}
+                }
+            }
+            const baseName = (activeVideo && activeVideo.name ? activeVideo.name.replace(/\.[^.]+$/, '') : 'snapshot')
+                .replace(/[\\/:*?"<>|]/g, '_');
+            const secStr = formatShortClock(videoPlayer.currentTime || 0).replace(/:/g, '-');
+            const filename = `${baseName}_${secStr}.png`;
+            const triggerDownload = (href, revokeLater) => {
+                const a = document.createElement('a');
+                a.href = href;
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                if (revokeLater) setTimeout(() => URL.revokeObjectURL(href), 5000);
+                showToast(`스냅샷 저장: ${filename}`);
+            };
+            if (canvas.toBlob) {
+                canvas.toBlob((blob) => {
+                    if (!blob) {
+                        showToast('스냅샷 생성에 실패했습니다.');
+                        return;
+                    }
+                    triggerDownload(URL.createObjectURL(blob), true);
+                }, 'image/png');
+            } else {
+                triggerDownload(canvas.toDataURL('image/png'), false);
+            }
+        } catch (err) {
+            console.error('Snapshot failed:', err);
+            showToast('스냅샷 저장 실패 (브라우저 보안 제한 또는 미지원).');
+        }
+    }
+    if (snapshotBtn) {
+        snapshotBtn.addEventListener('click', captureVideoSnapshot);
     }
 
     // Multi-Audio track selector

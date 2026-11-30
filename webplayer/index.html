@@ -12,7 +12,7 @@
     <link rel="manifest" href="manifest.webmanifest?v=20261126_1">
     <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2338bdf8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2' y='4' width='20' height='16' rx='2.5'%3E%3C/rect%3E%3Cpolygon points='10 9 15 12 10 15 10 9' fill='%2338bdf8'%3E%3C/polygon%3E%3C/svg%3E">
-    <link rel="stylesheet" href="style.css?v=20261130_3">
+    <link rel="stylesheet" href="style.css?v=20261130_5">
 </head>
 <body>
     <div class="app-container">
@@ -221,6 +221,9 @@
                     <button class="btn btn-small sync-btn" data-offset="0.5">+0.5s</button>
                     <button id="sync-reset" class="btn btn-small">초기화</button>
                     <button id="btn-skip-op" class="btn btn-small" title="오프닝 건너뛰기 (+85초)">+85s</button>
+                    <button id="btn-aspect-fill" class="btn btn-small" title="화면 비율 전환: 원본 / 꽉 채우기 (단축키: Z)">비율</button>
+                    <button id="btn-sleep-timer" class="btn btn-small" title="취침 타이머 (15분 / 30분 / 60분 / 이번 화 끝)">취침</button>
+                    <button id="btn-snapshot" class="btn btn-small" title="현재 화면 PNG 스냅샷 저장">캡처</button>
                     <button id="btn-media-info" class="btn btn-small" title="재생 및 코덱 정보">정보</button>
                 </div>
 
@@ -315,6 +318,6 @@
     <div id="toast" class="toast"></div>
 
     <script src="jassub/jassub.umd.js?v=1.7.17"></script>
-    <script src="app.js?v=20261130_4"></script>
+    <script src="app.js?v=20261130_5"></script>
 </body>
 </html>

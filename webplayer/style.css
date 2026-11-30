@@ -3010,3 +3010,16 @@ video::cue {
         padding: 10px 12px;
     }
 }
+
+/* Aspect Ratio Fill Mode (object-fit: cover) & Active Toolbar Pill */
+.video-wrapper.aspect-fill video,
+.video-wrapper.aspect-fill:fullscreen video,
+.video-wrapper.aspect-fill:-webkit-full-screen video,
+.modal.ios-pseudo-fs .video-wrapper.aspect-fill video {
+    object-fit: cover !important;
+}
+.btn.is-active-pill {
+    border-color: rgba(56, 189, 248, 0.72) !important;
+    background: rgba(56, 189, 248, 0.18) !important;
+    color: #7dd3fc !important;
+}
