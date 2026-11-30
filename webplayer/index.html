@@ -12,7 +12,7 @@
     <link rel="manifest" href="manifest.webmanifest?v=20261126_1">
     <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2338bdf8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2' y='4' width='20' height='16' rx='2.5'%3E%3C/rect%3E%3Cpolygon points='10 9 15 12 10 15 10 9' fill='%2338bdf8'%3E%3C/polygon%3E%3C/svg%3E">
-    <link rel="stylesheet" href="style.css?v=20261130_19">
+    <link rel="stylesheet" href="style.css?v=20261130_21">
 </head>
 <body>
     <div class="app-container">
@@ -278,6 +278,35 @@
                                 <button id="font-increase" class="btn btn-small" type="button" title="자막 확대 (단축키: +)">A+</button>
                             </div>
                         </div>
+                        <div class="settings-row settings-row-bordered">
+                            <div class="settings-row-info">
+                                <div class="settings-row-title">자막 글자색</div>
+                            </div>
+                            <div class="color-swatch-group" id="sub-color-swatches">
+                                <button type="button" class="color-swatch" data-color="#ffffff" style="--swatch:#ffffff;" title="흰색" aria-label="흰색"></button>
+                                <button type="button" class="color-swatch" data-color="#fde047" style="--swatch:#fde047;" title="노랑" aria-label="노랑"></button>
+                                <button type="button" class="color-swatch" data-color="#7dd3fc" style="--swatch:#7dd3fc;" title="하늘" aria-label="하늘"></button>
+                                <button type="button" class="color-swatch" data-color="#86efac" style="--swatch:#86efac;" title="연두" aria-label="연두"></button>
+                                <button type="button" class="color-swatch" data-color="#f9a8d4" style="--swatch:#f9a8d4;" title="분홍" aria-label="분홍"></button>
+                                <label class="color-swatch color-swatch-picker" title="직접 색상 선택">
+                                    <input type="color" id="sub-color-custom" value="#ffffff" aria-label="자막 글자색 직접 선택">
+                                </label>
+                            </div>
+                        </div>
+                        <div class="settings-row settings-row-bordered">
+                            <div class="settings-row-info">
+                                <div class="settings-row-title">자막 배경색</div>
+                            </div>
+                            <div class="color-swatch-group" id="sub-bg-color-swatches">
+                                <button type="button" class="color-swatch" data-color="#000000" style="--swatch:#000000;" title="검정" aria-label="검정"></button>
+                                <button type="button" class="color-swatch" data-color="#0f172a" style="--swatch:#0f172a;" title="딥네이비" aria-label="딥네이비"></button>
+                                <button type="button" class="color-swatch" data-color="#334155" style="--swatch:#334155;" title="다크그레이" aria-label="다크그레이"></button>
+                                <button type="button" class="color-swatch" data-color="#291d18" style="--swatch:#291d18;" title="다크브라운" aria-label="다크브라운"></button>
+                                <label class="color-swatch color-swatch-picker" title="직접 배경색 선택">
+                                    <input type="color" id="sub-bg-color-custom" value="#000000" aria-label="자막 배경색 직접 선택">
+                                </label>
+                            </div>
+                        </div>
                     </div>
                     </section>
                 </div>
@@ -399,7 +428,7 @@
     <script src="js/core.js?v=20261130_18"></script>
     <script src="js/player.js?v=20261130_18"></script>
     <script src="js/subtitles.js?v=20261130_18"></script>
-    <script src="js/controls.js?v=20261130_18"></script>
+    <script src="js/controls.js?v=20261130_21"></script>
     <script src="js/ass-settings.js?v=20261130_19"></script>
     <script src="js/enhancements.js?v=20261130_20"></script>
 </body>

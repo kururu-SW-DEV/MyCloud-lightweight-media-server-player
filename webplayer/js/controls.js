@@ -2,6 +2,37 @@
 // -------------------------------------------------------------
 // 5. Controls & Styling
 // -------------------------------------------------------------
+let subTextColor = safeGetItem('mycloud_sub_color', '#ffffff') || '#ffffff';
+let subBgHex = safeGetItem('mycloud_sub_bg_color', '#000000') || '#000000';
+
+function hexToRgba(hex, alpha) {
+    const clean = String(hex || '#000000').replace('#', '').trim();
+    const full = clean.length === 3
+        ? clean.split('').map(c => c + c).join('')
+        : clean;
+    if (!/^[0-9a-fA-F]{6}$/.test(full)) return `rgba(0, 0, 0, ${alpha})`;
+    const r = parseInt(full.slice(0, 2), 16);
+    const g = parseInt(full.slice(2, 4), 16);
+    const b = parseInt(full.slice(4, 6), 16);
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
+function syncSubtitleColorSwatches() {
+    const lowText = subTextColor.toLowerCase();
+    const lowBg = subBgHex.toLowerCase();
+    document.querySelectorAll('#sub-color-swatches .color-swatch[data-color]').forEach(btn => {
+        btn.classList.toggle('active', (btn.dataset.color || '').toLowerCase() === lowText);
+    });
+    const textInput = document.getElementById('sub-color-custom');
+    if (textInput) textInput.value = /^#[0-9a-f]{6}$/i.test(lowText) ? lowText : '#ffffff';
+
+    document.querySelectorAll('#sub-bg-color-swatches .color-swatch[data-color]').forEach(btn => {
+        btn.classList.toggle('active', subBgEnabled && (btn.dataset.color || '').toLowerCase() === lowBg);
+    });
+    const bgInput = document.getElementById('sub-bg-color-custom');
+    if (bgInput) bgInput.value = /^#[0-9a-f]{6}$/i.test(lowBg) ? lowBg : '#000000';
+}
+
 function applySubtitleStyle() {
     // 1. Floating player DOM subtitle box
     if (subtitleBox) {
@@ -14,10 +45,15 @@ function applySubtitleStyle() {
     if (subBgToggleBtn) {
         subBgToggleBtn.innerHTML = subBgEnabled ? `${PLAYER_SVG.subBgOn} <span>배경: 있음</span>` : `${PLAYER_SVG.subBgOff} <span>배경: 없음</span>`;
     }
-    
-    // 2. Set root CSS variable for windowed subtitle box
+
+    const subBgRgba = hexToRgba(subBgHex, 0.78);
+
+    // 2. Set root CSS variables for windowed subtitle box
     document.documentElement.style.setProperty('--sub-scale', subScale);
-    
+    document.documentElement.style.setProperty('--sub-color', subTextColor);
+    document.documentElement.style.setProperty('--sub-bg-rgba', subBgRgba);
+    syncSubtitleColorSwatches();
+
     // 3. Dynamic stylesheet for fullscreen video::cue to follow all subtitle settings identically!
     let cueStyleEl = document.getElementById('webplayer-cue-dynamic-style');
     if (!cueStyleEl) {
@@ -25,19 +61,17 @@ function applySubtitleStyle() {
         cueStyleEl.id = 'webplayer-cue-dynamic-style';
         document.head.appendChild(cueStyleEl);
     }
-    
+
     const cueFontSize = (2.8 * subScale).toFixed(2);
-    const cueBg = subBgEnabled 
-        ? 'rgba(0, 0, 0, 0.75)' 
-        : 'transparent';
+    const cueBg = subBgEnabled ? subBgRgba : 'transparent';
     const cueShadow = subBgEnabled
         ? '2px 2px 4px #000, -2px -2px 4px #000, 2px -2px 4px #000, -2px 2px 4px #000, 0 0 8px #000'
         : '2px 2px 3px #000, -2px -2px 3px #000, 2px -2px 3px #000, -2px 2px 3px #000, 0 0 10px #000, 0 2px 6px #000';
-        
+
     cueStyleEl.textContent = `
         video::cue {
             background-color: ${cueBg} !important;
-            color: #ffffff !important;
+            color: ${subTextColor} !important;
             font-size: ${cueFontSize}vw !important;
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif !important;
             font-weight: 700 !important;
@@ -46,6 +80,46 @@ function applySubtitleStyle() {
             white-space: pre-line !important;
         }
     `;
+}
+
+// Wire subtitle text color & background color swatches
+document.querySelectorAll('#sub-color-swatches .color-swatch[data-color]').forEach(btn => {
+    btn.addEventListener('click', () => {
+        subTextColor = btn.dataset.color || '#ffffff';
+        safeSetItem('mycloud_sub_color', subTextColor);
+        applySubtitleStyle();
+    });
+});
+const subColorCustomInput = document.getElementById('sub-color-custom');
+if (subColorCustomInput) {
+    subColorCustomInput.addEventListener('input', () => {
+        subTextColor = subColorCustomInput.value || '#ffffff';
+        safeSetItem('mycloud_sub_color', subTextColor);
+        applySubtitleStyle();
+    });
+}
+document.querySelectorAll('#sub-bg-color-swatches .color-swatch[data-color]').forEach(btn => {
+    btn.addEventListener('click', () => {
+        subBgHex = btn.dataset.color || '#000000';
+        safeSetItem('mycloud_sub_bg_color', subBgHex);
+        if (!subBgEnabled) {
+            subBgEnabled = true;
+            safeSetItem('mycloud_sub_bg', 'true');
+        }
+        applySubtitleStyle();
+    });
+});
+const subBgColorCustomInput = document.getElementById('sub-bg-color-custom');
+if (subBgColorCustomInput) {
+    subBgColorCustomInput.addEventListener('input', () => {
+        subBgHex = subBgColorCustomInput.value || '#000000';
+        safeSetItem('mycloud_sub_bg_color', subBgHex);
+        if (!subBgEnabled) {
+            subBgEnabled = true;
+            safeSetItem('mycloud_sub_bg', 'true');
+        }
+        applySubtitleStyle();
+    });
 }
 
 function updateSubtitleScale(newScale) {
