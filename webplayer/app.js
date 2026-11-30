@@ -1915,17 +1915,6 @@ async function loadSelectedTrack(track) {
     clearSubtitles();
     if (!track) return;
     activeSubtitleTrackInfo = track;
-    // On iOS native HLS, switch the active native caption track immediately without
-    // waiting for JS subtitle fetch/parse to finish.
-    if (useIOSNativeCaptions()) {
-        handleFullscreenSubtitleSync();
-    }
-    // Snapshot which video this load was requested for. loadSelectedTrack is
-    // async (and the cache branch below can still interleave with a fast
-    // prev/next click via microtask ordering) - without this check, a track
-    // load that started for the video the user just navigated away from can
-    // land after a newer call and paint the wrong video's subtitles.
-    const requestedVideo = activeVideo;
 
     const cacheKey = `${track.relPath || track.url}:${track.streamId !== undefined ? track.streamId : ''}`;
     const isAssCachedTrack = (track.codec && track.codec.toLowerCase() === 'ass') ||
@@ -1938,6 +1927,18 @@ async function loadSelectedTrack(track) {
     } else {
         isAssMountPending = false;
     }
+
+    // On iOS native HLS, switch the active native caption track immediately without
+    // waiting for JS subtitle fetch/parse to finish (skipped when JASSUB ASS will mount).
+    if (useIOSNativeCaptions()) {
+        handleFullscreenSubtitleSync();
+    }
+    // Snapshot which video this load was requested for. loadSelectedTrack is
+    // async (and the cache branch below can still interleave with a fast
+    // prev/next click via microtask ordering) - without this check, a track
+    // load that started for the video the user just navigated away from can
+    // land after a newer call and paint the wrong video's subtitles.
+    const requestedVideo = activeVideo;
     if (subtitleMemoryCache.has(cacheKey)) {
         const cached = subtitleMemoryCache.get(cacheKey);
         if (activeVideo !== requestedVideo) return;
@@ -2848,7 +2849,9 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     if (targetVideoRel) {
         // Find parent folder of the video to load context
-        let cleanPath = decodeURIComponent(targetVideoRel).replace(/\\/g, '/').replace(/^\/+/, '');
+        let decodedRel = targetVideoRel;
+        try { decodedRel = decodeURIComponent(targetVideoRel); } catch (e) {}
+        let cleanPath = decodedRel.replace(/\\/g, '/').replace(/^\/+/, '');
         if (cleanPath.startsWith('Public/')) {
             cleanPath = cleanPath.substring(7);
         }
