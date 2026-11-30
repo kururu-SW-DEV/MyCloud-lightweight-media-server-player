@@ -552,6 +552,31 @@ if (btnVideoSpeed) {
     btnVideoSpeed.addEventListener('click', cycleVideoSpeed);
 }
 
+// Center Transport Play / Pause Button (between Prev and Next)
+const playPauseBtn = document.getElementById('play-pause-btn');
+const TRANSPORT_PLAY_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" style="margin-left:2px;"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>';
+const TRANSPORT_PAUSE_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4.5" height="16" rx="1.2"></rect><rect x="13.5" y="4" width="4.5" height="16" rx="1.2"></rect></svg>';
+function syncPlayPauseBtnUI() {
+    if (!playPauseBtn || !videoPlayer) return;
+    const isPlaying = !videoPlayer.paused && !videoPlayer.ended;
+    playPauseBtn.innerHTML = isPlaying ? TRANSPORT_PAUSE_SVG : TRANSPORT_PLAY_SVG;
+    playPauseBtn.title = isPlaying ? '일시정지 (단축키: Space)' : '재생 (단축키: Space)';
+    playPauseBtn.classList.toggle('is-playing', isPlaying);
+}
+if (playPauseBtn && videoPlayer) {
+    playPauseBtn.addEventListener('click', () => {
+        if (videoPlayer.paused || videoPlayer.ended) {
+            videoPlayer.play().catch(() => {});
+        } else {
+            videoPlayer.pause();
+        }
+    });
+    videoPlayer.addEventListener('play', syncPlayPauseBtnUI);
+    videoPlayer.addEventListener('pause', syncPlayPauseBtnUI);
+    videoPlayer.addEventListener('ended', syncPlayPauseBtnUI);
+    syncPlayPauseBtnUI();
+}
+
 // -------------------------------------------------------------
 // MediaSession API Integration (Lockscreen & Bluetooth Headset Control)
 // -------------------------------------------------------------

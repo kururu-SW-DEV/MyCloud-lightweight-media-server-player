@@ -2808,82 +2808,133 @@ video::cue {
 }
 
 
-/* Up-Next Autoplay Countdown Card */
+/* Up-Next Autoplay Minimal Floating Pill */
 .upnext-card {
     position: absolute;
     right: 16px;
-    bottom: 64px;
-    z-index: 2147483644;
-    width: min(290px, calc(100% - 32px));
-    padding: 12px 14px;
-    border-radius: 12px;
-    border: 1px solid rgba(148, 163, 184, 0.28);
-    background: rgba(13, 20, 36, 0.9);
-    backdrop-filter: blur(14px) saturate(140%);
-    -webkit-backdrop-filter: blur(14px) saturate(140%);
-    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+    bottom: 102px;
+    z-index: 2147483646;
+    max-width: min(300px, calc(100% - 32px));
+    padding: 6px 8px 8px 8px;
+    border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(10, 15, 26, 0.86);
+    backdrop-filter: blur(18px) saturate(150%);
+    -webkit-backdrop-filter: blur(18px) saturate(150%);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    overflow: hidden;
+    animation: upnextSlideIn 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes upnextSlideIn {
+    from { opacity: 0; transform: translateY(8px) scale(0.97); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.upnext-main-btn {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 2px 4px;
+    border: none;
+    background: transparent;
+    color: inherit;
+    font-family: var(--font-stack);
+    text-align: left;
+    cursor: pointer;
+    border-radius: 10px;
+    transition: background-color 0.15s ease;
+}
+.upnext-main-btn:hover {
+    background: rgba(255, 255, 255, 0.06);
+}
+.upnext-play-dot {
+    width: 28px;
+    height: 28px;
+    border-radius: 999px;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(56, 189, 248, 0.2);
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    color: #e0f2fe;
+}
+.upnext-text-col {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    min-width: 0;
+    gap: 1px;
 }
 .upnext-label {
-    font-size: 0.74rem;
-    font-weight: 700;
+    font-size: 0.7rem;
+    font-weight: 600;
     color: #7dd3fc;
     letter-spacing: 0.01em;
 }
 .upnext-sec {
-    display: inline-block;
-    min-width: 12px;
-    text-align: center;
+    font-variant-numeric: tabular-nums;
     color: #f8fafc;
 }
 .upnext-title {
-    font-size: 0.84rem;
+    font-size: 0.8rem;
     font-weight: 600;
-    color: #f8fafc;
-    line-height: 1.3;
+    color: #f1f5f9;
+    line-height: 1.25;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
-.upnext-actions {
-    display: flex;
-    gap: 8px;
-    margin-top: 2px;
-}
-.upnext-btn-now,
 .upnext-btn-cancel {
-    flex: 1;
-    height: 30px;
-    border-radius: 7px;
-    font-family: var(--font-stack);
-    font-size: 0.78rem;
-    font-weight: 700;
+    width: 26px;
+    height: 26px;
+    border-radius: 999px;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    color: #94a3b8;
+    font-size: 1rem;
+    line-height: 1;
     cursor: pointer;
-    border: 1px solid transparent;
-    transition: background-color 0.15s ease, transform 0.12s ease;
-}
-.upnext-btn-now {
-    background: var(--accent);
-    color: #090d16;
-}
-.upnext-btn-now:hover {
-    background: #7dd3fc;
-}
-.upnext-btn-cancel {
-    background: rgba(255, 255, 255, 0.08);
-    border-color: rgba(255, 255, 255, 0.16);
-    color: #e2e8f0;
+    transition: background-color 0.15s ease, color 0.15s ease;
 }
 .upnext-btn-cancel:hover {
-    background: rgba(255, 255, 255, 0.15);
+    background: rgba(255, 255, 255, 0.14);
+    color: #f8fafc;
+}
+.upnext-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2px;
+    background: rgba(255, 255, 255, 0.08);
+}
+.upnext-progress-bar {
+    height: 100%;
+    width: 100%;
+    background: linear-gradient(90deg, #38bdf8, #7dd3fc);
+    transform-origin: left center;
+}
+.upnext-progress-bar.running {
+    animation: upnextDrain 5s linear forwards;
+}
+@keyframes upnextDrain {
+    from { transform: scaleX(1); }
+    to { transform: scaleX(0); }
 }
 @media (max-width: 640px) {
     .upnext-card {
         right: 10px;
-        bottom: 56px;
-        padding: 10px 12px;
+        bottom: 64px;
+        max-width: calc(100% - 20px);
+        padding: 5px 7px 7px 7px;
     }
 }
 
@@ -3095,20 +3146,6 @@ video::cue {
     font-variant-numeric: tabular-nums;
 }
 
-.modal-footer .btn-skip-op-accent {
-    background: rgba(56, 189, 248, 0.12);
-    border: 1px solid rgba(56, 189, 248, 0.28);
-    color: #7dd3fc;
-    border-radius: 9px;
-    padding: 0 10px;
-}
-
-.modal-footer .btn-skip-op-accent:hover {
-    background: rgba(56, 189, 248, 0.22);
-    border-color: rgba(56, 189, 248, 0.48);
-    color: #e0f2fe;
-}
-
 @media (max-width: 640px) {
     .modal-dialog {
         border-radius: 16px;
@@ -3140,5 +3177,203 @@ video::cue {
         height: 24px;
         font-size: 0.74rem;
         padding: 0 8px;
+    }
+}
+
+/* =========================================================================
+   Minimal Cinema Transport Footer & Consolidated Settings Rows
+   ========================================================================= */
+.modal-footer.modal-footer-transport {
+    padding: 9px 14px;
+    justify-content: center;
+    align-items: center;
+}
+
+.transport-bar {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: nowrap;
+}
+
+.transport-cluster {
+    padding: 3px;
+    gap: 4px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.055);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+.transport-cluster .transport-btn {
+    height: 32px;
+    padding: 0 12px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+}
+
+.transport-cluster .transport-play-btn {
+    width: 38px;
+    height: 32px;
+    padding: 0;
+    border-radius: 999px;
+    background: rgba(56, 189, 248, 0.2);
+    border: 1px solid rgba(56, 189, 248, 0.42);
+    color: #e0f2fe;
+    justify-content: center;
+}
+
+.transport-cluster .transport-play-btn:hover {
+    background: rgba(56, 189, 248, 0.34);
+    border-color: rgba(56, 189, 248, 0.65);
+    color: #ffffff;
+}
+
+.transport-pill-btn {
+    height: 36px;
+    padding: 0 12px;
+    border-radius: 999px !important;
+    background: rgba(255, 255, 255, 0.055) !important;
+    border: 1px solid rgba(255, 255, 255, 0.09) !important;
+    color: #cbd5e1;
+    font-variant-numeric: tabular-nums;
+}
+
+.transport-pill-btn:hover {
+    background: rgba(255, 255, 255, 0.12) !important;
+    color: #f8fafc;
+}
+
+.settings-row-stack {
+    flex-direction: column;
+    align-items: stretch !important;
+    gap: 8px;
+}
+
+.settings-inline-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+}
+
+.settings-select-grow {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: none !important;
+}
+
+@media (max-width: 640px) {
+    .modal-footer.modal-footer-transport {
+        padding: 8px 10px 10px;
+    }
+    .transport-bar {
+        gap: 8px;
+    }
+    .transport-cluster .transport-btn {
+        height: 30px;
+        padding: 0 11px;
+        font-size: 0.78rem;
+    }
+    .transport-cluster .transport-play-btn {
+        width: 36px;
+        height: 30px;
+    }
+    .transport-pill-btn {
+        height: 34px;
+        padding: 0 10px;
+        font-size: 0.78rem;
+    }
+}
+
+/* =========================================================================
+   Settings Modal Segmented Tabs (Consistent Cinema Glass Theme)
+   ========================================================================= */
+.settings-tabs-bar {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0;
+    margin: 12px 18px 2px;
+    padding: 3px;
+    border-radius: 11px;
+    background: rgba(255, 255, 255, 0.045);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    flex-shrink: 0;
+}
+
+.settings-tab-indicator {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: calc((100% - 6px) / 3);
+    height: calc(100% - 6px);
+    border-radius: 8px;
+    background: rgba(56, 189, 248, 0.16);
+    border: 1px solid rgba(56, 189, 248, 0.36);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+    pointer-events: none;
+    transition: transform 0.26s cubic-bezier(0.22, 1.12, 0.36, 1);
+    z-index: 0;
+}
+
+.settings-tab {
+    position: relative;
+    z-index: 1;
+    height: 32px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text-muted);
+    font-family: var(--font-stack);
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: color 0.18s ease;
+}
+
+.settings-tab:hover {
+    color: #e2e8f0;
+}
+
+.settings-tab.active {
+    color: #7dd3fc;
+}
+
+/* Keep settings modal body height steady across tabs so header & tab bar never jump */
+.settings-dialog .settings-body {
+    height: min(420px, 56dvh);
+    min-height: 300px;
+}
+
+.settings-tab-panel {
+    display: none;
+}
+
+.settings-tab-panel.active {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    animation: settingsTabFade 0.14s ease-out;
+}
+
+@keyframes settingsTabFade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@media (max-width: 640px) {
+    .settings-tabs-bar {
+        margin: 10px 14px 2px;
+    }
+    .settings-tab {
+        height: 30px;
+        font-size: 0.76rem;
+    }
+    .settings-dialog .settings-body {
+        height: min(390px, 58dvh);
+        min-height: 280px;
     }
 }

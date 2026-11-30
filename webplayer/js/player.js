@@ -66,14 +66,14 @@ function loadHlsLibrary() {
 function updateHlsButtonUI(video) {
     if (!btnHlsRemux) return;
     const isMkv = video && (video.ext || '').toLowerCase() === 'mkv';
+    const hlsRow = document.getElementById('settings-hls-row');
+    if (hlsRow) hlsRow.style.display = isMkv ? 'flex' : 'none';
     btnHlsRemux.style.display = isMkv ? 'inline-flex' : 'none';
     if (isHlsRemuxActive) {
-        btnHlsRemux.style.borderColor = 'var(--accent)';
-        btnHlsRemux.style.color = 'var(--accent)';
+        btnHlsRemux.classList.add('is-active-pill');
         if (hlsRemuxText) hlsRemuxText.textContent = 'HLS ON';
     } else {
-        btnHlsRemux.style.borderColor = '';
-        btnHlsRemux.style.color = '';
+        btnHlsRemux.classList.remove('is-active-pill');
         if (hlsRemuxText) hlsRemuxText.textContent = 'HLS';
     }
 }

@@ -12,7 +12,7 @@
     <link rel="manifest" href="manifest.webmanifest?v=20261126_1">
     <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2338bdf8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2' y='4' width='20' height='16' rx='2.5'%3E%3C/rect%3E%3Cpolygon points='10 9 15 12 10 15 10 9' fill='%2338bdf8'%3E%3C/polygon%3E%3C/svg%3E">
-    <link rel="stylesheet" href="style.css?v=20261130_9">
+    <link rel="stylesheet" href="style.css?v=20261130_15">
 </head>
 <body>
     <div class="app-container">
@@ -128,22 +128,6 @@
                     <span id="player-title-text">제목</span>
                 </h2>
                 <div class="modal-header-actions">
-                    <button id="prev-video-btn" class="btn btn-small" title="이전 영상 재생 (단축키: Shift + P)">
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="19 20 9 12 19 4 19 20"></polygon><line x1="5" y1="19" x2="5" y2="5" stroke="currentColor" stroke-width="2"></line></svg>
-                        <span>이전</span>
-                    </button>
-                    <button id="next-video-btn" class="btn btn-small" title="다음 영상 재생 (단축키: Shift + N)">
-                        <span>다음</span>
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 4 15 12 5 20 5 4"></polygon><line x1="19" y1="5" x2="19" y2="19" stroke="currentColor" stroke-width="2"></line></svg>
-                    </button>
-                    <button id="btn-hls-remux" class="btn btn-small" style="display:none;" title="실시간 HLS 리먹싱 전환 (MKV 미지원 브라우저/탐색 호환)">
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"></polyline><path d="M3 11V9a4 4 0 0 1 4-4h14"></path><polyline points="7 23 3 19 7 15"></polyline><path d="M21 13v2a4 4 0 0 1-4 4H3"></path></svg>
-                        <span id="hls-remux-text">HLS</span>
-                    </button>
-                    <button id="btn-video-speed" class="btn btn-small" title="재생 배속 변경 (단축키: > 또는 <)">
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
-                        <span id="video-speed-text" class="roll-num">1.0x</span>
-                    </button>
                     <button id="minimize-btn" class="btn btn-small" title="최소화 (영상은 계속 재생됨, 단축키: M)">
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="12" x2="20" y2="12"></line></svg>
                         <span>최소화</span>
@@ -173,58 +157,46 @@
                         <button id="btn-restart-video" class="resume-restart-btn" type="button">처음부터</button>
                     </div>
                     <div id="upnext-card" class="upnext-card" style="display:none;" role="status" aria-live="polite">
-                        <div class="upnext-label">다음 화 자동 재생 <span id="upnext-sec" class="upnext-sec">5</span>초</div>
-                        <div id="upnext-title" class="upnext-title"></div>
-                        <div class="upnext-actions">
-                            <button id="btn-upnext-now" class="upnext-btn-now" type="button">지금 재생</button>
-                            <button id="btn-upnext-cancel" class="upnext-btn-cancel" type="button">취소</button>
-                        </div>
+                        <button id="btn-upnext-now" class="upnext-main-btn" type="button" title="지금 다음 화 재생">
+                            <span class="upnext-play-dot" aria-hidden="true">
+                                <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" style="margin-left:1px;"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+                            </span>
+                            <span class="upnext-text-col">
+                                <span class="upnext-label">다음 화 · <span id="upnext-sec" class="upnext-sec">5</span>초</span>
+                                <span id="upnext-title" class="upnext-title"></span>
+                            </span>
+                        </button>
+                        <button id="btn-upnext-cancel" class="upnext-btn-cancel" type="button" title="자동 재생 취소" aria-label="자동 재생 취소">&times;</button>
+                        <div class="upnext-progress-track" aria-hidden="true"><div id="upnext-progress-bar" class="upnext-progress-bar"></div></div>
                     </div>
                 </div>
             </div>
-            <!-- Player Toolbar -->
-            <div class="modal-footer">
-                <div class="control-group control-group-sub">
-                    <label for="sub-select" class="footer-row-label">자막</label>
-                    <select id="sub-select" class="select-input">
-                        <option value="">자막 없음</option>
-                    </select>
-                    <button id="custom-sub-btn" class="btn btn-small" title="외부 자막 파일 선택 (.smi, .srt, .ass, .vtt)">
-                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
-                        <span>외부</span>
+            <!-- Minimal Cinema Transport Bar -->
+            <div class="modal-footer modal-footer-transport">
+                <div class="transport-bar">
+                    <button id="btn-video-speed" class="btn btn-small transport-pill-btn transport-speed-btn" title="재생 배속 변경 (단축키: > 또는 <)">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                        <span id="video-speed-text" class="roll-num">1.0x</span>
                     </button>
-                    <button id="player-settings-btn" class="btn btn-small" title="재생 도구, ASS 자막 및 폰트 설정">
+                    <div class="pill-cluster transport-cluster">
+                        <button id="prev-video-btn" class="btn btn-small transport-btn" title="이전 영상 재생 (단축키: Shift + P)">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="19 20 9 12 19 4 19 20"></polygon><line x1="5" y1="19" x2="5" y2="5" stroke="currentColor" stroke-width="2"></line></svg>
+                            <span>이전</span>
+                        </button>
+                        <button id="play-pause-btn" class="btn btn-small transport-play-btn" type="button" title="재생 / 일시정지 (단축키: Space)" aria-label="재생 / 일시정지">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+                        </button>
+                        <button id="next-video-btn" class="btn btn-small transport-btn" title="다음 영상 재생 (단축키: Shift + N)">
+                            <span>다음</span>
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 4 15 12 5 20 5 4"></polygon><line x1="19" y1="5" x2="19" y2="19" stroke="currentColor" stroke-width="2"></line></svg>
+                        </button>
+                    </div>
+                    <button id="player-settings-btn" class="btn btn-small transport-pill-btn" type="button" title="자막, 오디오, 재생 도구 및 폰트 설정">
                         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
                         <span>설정</span>
                     </button>
-                    <input type="file" id="custom-sub-input" accept=".smi,.sami,.srt,.ass,.ssa,.vtt" style="display:none">
                 </div>
-                <div class="control-group control-group-style">
-                    <span class="footer-row-label">스타일</span>
-                    <div class="pill-cluster">
-                        <button id="sub-bg-toggle" class="btn btn-small" title="자막 배경 박스 전환 (단축키: B)">
-                            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="18" height="18" rx="2"></rect></svg>
-                            <span>배경: 있음</span>
-                        </button>
-                        <button id="font-decrease" class="btn btn-small" title="자막 축소 (단축키: -)">A-</button>
-                        <button id="font-increase" class="btn btn-small" title="자막 확대 (단축키: +)">A+</button>
-                    </div>
-                    <button id="btn-skip-op" class="btn btn-small btn-skip-op-accent" title="오프닝 건너뛰기 (+85초)">+85s</button>
-                </div>
-                <div class="control-group" id="audio-track-group" style="display:none;">
-                    <label for="audio-select" class="footer-row-label">오디오</label>
-                    <select id="audio-select" class="select-input"></select>
-                </div>
-                <div class="control-group control-group-sync">
-                    <span class="footer-row-label">싱크</span>
-                    <div class="pill-cluster pill-cluster-sync">
-                        <button class="btn btn-small sync-btn" data-offset="-0.5">-0.5s</button>
-                        <span id="sync-display" class="sync-value">0.0s</span>
-                        <button class="btn btn-small sync-btn" data-offset="0.5">+0.5s</button>
-                        <button id="sync-reset" class="btn btn-small">초기화</button>
-                    </div>
-                </div>
-
+                <input type="file" id="custom-sub-input" accept=".smi,.sami,.srt,.ass,.ssa,.vtt" style="display:none">
             </div>
             <!-- Floating Player Resize Handle -->
             <div id="modal-resize-handle" class="modal-resize-handle" title="창 크기 조절 (마우스 드래그 / 더블클릭: 기본 크기 복원)">
@@ -247,12 +219,85 @@
                 <button id="close-settings-btn" class="btn-close" title="닫기 (Esc)" aria-label="설정 닫기">&times;</button>
             </div>
 
+            <!-- Settings Segmented Tabs -->
+            <div class="settings-tabs-bar" id="settings-tabs-bar" role="tablist" aria-label="설정 카테고리">
+                <span class="settings-tab-indicator" id="settings-tab-indicator" aria-hidden="true"></span>
+                <button type="button" class="settings-tab active" role="tab" data-tab="sub" id="tab-settings-sub" aria-selected="true">자막 · 오디오</button>
+                <button type="button" class="settings-tab" role="tab" data-tab="playback" id="tab-settings-playback" aria-selected="false">재생 도구</button>
+                <button type="button" class="settings-tab" role="tab" data-tab="ass" id="tab-settings-ass" aria-selected="false">ASS · 폰트</button>
+            </div>
+
             <div class="settings-body">
-                <!-- Section 0: Playback Tools (Shown while a video is open) -->
-                <section id="settings-playback-section" class="settings-section" style="display:none;">
+                <!-- Tab Panel 1: Subtitle & Audio -->
+                <div class="settings-tab-panel active" data-tab-panel="sub">
+                    <section id="settings-sub-section" class="settings-section">
+                    <div class="settings-section-label">자막 · 오디오</div>
+                    <div class="settings-card">
+                        <div class="settings-row settings-row-stack">
+                            <div class="settings-row-info">
+                                <div class="settings-row-title">자막 선택</div>
+                            </div>
+                            <div class="settings-inline-controls">
+                                <select id="sub-select" class="settings-select settings-select-grow">
+                                    <option value="">자막 없음</option>
+                                </select>
+                                <button id="custom-sub-btn" class="btn btn-small" type="button" title="외부 자막 파일 선택 (.smi, .srt, .ass, .vtt)">
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
+                                    <span>외부</span>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="settings-row settings-row-bordered" id="audio-track-group" style="display:none;">
+                            <div class="settings-row-info">
+                                <div class="settings-row-title">오디오 트랙</div>
+                            </div>
+                            <select id="audio-select" class="settings-select"></select>
+                        </div>
+                        <div class="settings-row settings-row-bordered">
+                            <div class="settings-row-info">
+                                <div class="settings-row-title">자막 싱크 (단축키: [ / ])</div>
+                            </div>
+                            <div class="pill-cluster pill-cluster-sync">
+                                <button class="btn btn-small sync-btn" type="button" data-offset="-0.5">-0.5s</button>
+                                <span id="sync-display" class="sync-value">0.0s</span>
+                                <button class="btn btn-small sync-btn" type="button" data-offset="0.5">+0.5s</button>
+                                <button id="sync-reset" class="btn btn-small" type="button">초기화</button>
+                            </div>
+                        </div>
+                        <div class="settings-row settings-row-bordered">
+                            <div class="settings-row-info">
+                                <div class="settings-row-title">일반 자막 스타일</div>
+                                <div class="settings-row-desc">SRT · SMI · VTT 배경 및 글자 크기</div>
+                            </div>
+                            <div class="pill-cluster">
+                                <button id="sub-bg-toggle" class="btn btn-small" type="button" title="자막 배경 박스 전환 (단축키: B)">
+                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="18" height="18" rx="2"></rect></svg>
+                                    <span>배경: 있음</span>
+                                </button>
+                                <button id="font-decrease" class="btn btn-small" type="button" title="자막 축소 (단축키: -)">A-</button>
+                                <button id="font-increase" class="btn btn-small" type="button" title="자막 확대 (단축키: +)">A+</button>
+                            </div>
+                        </div>
+                    </div>
+                    </section>
+                </div>
+
+                <!-- Tab Panel 2: Playback Tools -->
+                <div class="settings-tab-panel" data-tab-panel="playback">
+                    <section id="settings-playback-section" class="settings-section">
                     <div class="settings-section-label">재생 도구</div>
                     <div class="settings-card">
-                        <div class="settings-row">
+                        <div class="settings-row" id="settings-hls-row" style="display:none;">
+                            <div class="settings-row-info">
+                                <div class="settings-row-title">실시간 HLS 리먹싱 (MKV)</div>
+                                <div class="settings-row-desc">브라우저 호환성 문제나 탐색 오류 시 수동 전환</div>
+                            </div>
+                            <button id="btn-hls-remux" class="btn btn-small settings-tool-btn" type="button" title="실시간 HLS 리먹싱 전환">
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"></polyline><path d="M3 11V9a4 4 0 0 1 4-4h14"></path><polyline points="7 23 3 19 7 15"></polyline><path d="M21 13v2a4 4 0 0 1-4 4H3"></path></svg>
+                                <span id="hls-remux-text">HLS</span>
+                            </button>
+                        </div>
+                        <div class="settings-row settings-row-bordered">
                             <div class="settings-row-info">
                                 <div class="settings-row-title">화면 비율 전환 (단축키: Z)</div>
                                 <div class="settings-row-desc">원본 비율(여백 유지) 또는 화면에 꽉 채우기</div>
@@ -277,9 +322,12 @@
                             <div id="settings-media-info" class="settings-media-info"></div>
                         </div>
                     </div>
-                </section>
+                    </section>
+                </div>
 
-                <!-- Section 1: ASS Rendering Engine -->
+                <!-- Tab Panel 3: ASS Rendering & Font Folders -->
+                <div class="settings-tab-panel" data-tab-panel="ass">
+                    <!-- Section 1: ASS Rendering Engine -->
                 <section class="settings-section">
                     <div class="settings-section-label">ASS 자막 렌더링</div>
                     <div class="settings-card">
@@ -328,6 +376,7 @@
                     <!-- Registered Font Folders List -->
                     <div id="font-folders-list" class="font-folders-list"></div>
                 </section>
+                </div>
             </div>
 
             <div class="settings-footer">
@@ -347,11 +396,11 @@
     <div id="toast" class="toast"></div>
 
     <script src="jassub/jassub.umd.js?v=1.7.17"></script>
-    <script src="js/core.js?v=20261130_9"></script>
-    <script src="js/player.js?v=20261130_9"></script>
-    <script src="js/subtitles.js?v=20261130_9"></script>
-    <script src="js/controls.js?v=20261130_9"></script>
-    <script src="js/ass-settings.js?v=20261130_9"></script>
-    <script src="js/enhancements.js?v=20261130_9"></script>
+    <script src="js/core.js?v=20261130_15"></script>
+    <script src="js/player.js?v=20261130_11"></script>
+    <script src="js/subtitles.js?v=20261130_11"></script>
+    <script src="js/controls.js?v=20261130_11"></script>
+    <script src="js/ass-settings.js?v=20261130_14"></script>
+    <script src="js/enhancements.js?v=20261130_11"></script>
 </body>
 </html>

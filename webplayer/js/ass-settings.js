@@ -239,14 +239,50 @@ async function activateAssRendererIfEnabled(assText) {
     let allStatsCache = {};
     let settingsRefreshSeq = 0;
     let assSettingsDirty = false;
+    const subSectionEl = document.getElementById('settings-sub-section');
     const playbackSectionEl = document.getElementById('settings-playback-section');
     const settingsMediaInfoEl = document.getElementById('settings-media-info');
+    const settingsTabsBar = document.getElementById('settings-tabs-bar');
+    const settingsTabBtns = Array.from(settingsModal.querySelectorAll('.settings-tab'));
+    const settingsTabPanels = Array.from(settingsModal.querySelectorAll('.settings-tab-panel'));
+
+    const settingsTabIndicator = document.getElementById('settings-tab-indicator');
+
+    function activateSettingsTab(tabKey) {
+        const order = ['sub', 'playback', 'ass'];
+        const idx = Math.max(0, order.indexOf(tabKey));
+        if (settingsTabIndicator) {
+            settingsTabIndicator.style.transform = `translateX(${idx * 100}%)`;
+        }
+        settingsTabBtns.forEach(btn => {
+            const active = btn.dataset.tab === tabKey;
+            btn.classList.toggle('active', active);
+            btn.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+        settingsTabPanels.forEach(panel => {
+            panel.classList.toggle('active', panel.dataset.tabPanel === tabKey);
+        });
+        const bodyEl = settingsModal.querySelector('.settings-body');
+        if (bodyEl) bodyEl.scrollTop = 0;
+    }
+
+    settingsTabBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+            if (btn.style.display === 'none') return;
+            activateSettingsTab(btn.dataset.tab);
+        });
+    });
 
     function renderSettingsMediaInfo() {
         const isOpenWithVideo = !!(activeVideo && playerModal && playerModal.classList.contains('active'));
-        if (playbackSectionEl) {
-            playbackSectionEl.style.display = isOpenWithVideo ? 'block' : 'none';
-        }
+        const tabSub = document.getElementById('tab-settings-sub');
+        const tabPlayback = document.getElementById('tab-settings-playback');
+        if (tabSub) tabSub.style.display = isOpenWithVideo ? '' : 'none';
+        if (tabPlayback) tabPlayback.style.display = isOpenWithVideo ? '' : 'none';
+        if (settingsTabsBar) settingsTabsBar.style.display = isOpenWithVideo ? 'grid' : 'none';
+        if (subSectionEl) subSectionEl.style.display = isOpenWithVideo ? 'block' : 'none';
+        if (playbackSectionEl) playbackSectionEl.style.display = isOpenWithVideo ? 'block' : 'none';
+        activateSettingsTab(isOpenWithVideo ? 'sub' : 'ass');
         if (!isOpenWithVideo || !settingsMediaInfoEl) return;
         const res = (videoPlayer && videoPlayer.videoWidth)
             ? `${videoPlayer.videoWidth} × ${videoPlayer.videoHeight}`

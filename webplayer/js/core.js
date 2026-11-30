@@ -378,6 +378,12 @@ function startUpNextCountdown(nextVideo) {
     titleEl.textContent = nextVideo.name;
     secEl.textContent = String(remaining);
     card.style.display = 'flex';
+    const progBar = document.getElementById('upnext-progress-bar');
+    if (progBar) {
+        progBar.classList.remove('running');
+        void progBar.offsetWidth;
+        progBar.classList.add('running');
+    }
     _upNextTimer = setInterval(() => {
         remaining--;
         if (remaining <= 0) {

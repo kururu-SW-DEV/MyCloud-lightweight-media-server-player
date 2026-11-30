@@ -479,17 +479,6 @@ function updateAudioTrackSelector(tracks) {
         });
     }
 
-    // +85s OP Skip button
-    const skipOpBtn = document.getElementById('btn-skip-op');
-    if (skipOpBtn) {
-        skipOpBtn.addEventListener('click', () => {
-            if (!videoPlayer) return;
-            const maxT = (videoPlayer.duration && isFinite(videoPlayer.duration)) ? videoPlayer.duration : Infinity;
-            videoPlayer.currentTime = Math.min(maxT, (videoPlayer.currentTime || 0) + 85);
-            showToast('오프닝 스킵 (+85초)');
-        });
-    }
-
     // Aspect Ratio Fill Toggle (contain <-> cover, hotkey: Z)
     const aspectFillBtn = document.getElementById('btn-aspect-fill');
     window.isAspectFill = false;
