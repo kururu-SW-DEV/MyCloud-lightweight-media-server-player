@@ -373,3 +373,49 @@
    - `attachVideoSource()` 비-HLS 경로의 `loadedmetadata` 리스너를 `activeNativeMetaHandler`로 통합 관리하고, `app.js`/`style.css`의 중복 코드 제거.
 7. **전 구간 통합 검증 완료**:
    - `php -l`, `node --check`, `py_compile`, 경로 탐색/심볼릭 링크 보안 테스트, ETag 304, FFmpeg 9.0 라이브 HLS 디코드(IP-only AAC 및 B-frame HE-AAC 0경고/0오류), 헤드리스 Chrome 네이티브 HLS 및 `hls.light.min.js` MSE 재생/탐색, NAS 잔여 RAM(`93MB`) 및 좀비 프로세스 `0개` 검증 완료.
+
+
+### Phase 27: JASSUB (libass WASM) ASS 고급 자막 엔진 및 온디맨드 NAS 폰트 시스템 구축 (2026-11-23 ~ 2026-11-25)
+1. **클라이언트 측 libass WebAssembly(JASSUB 1.7.17) 통합**:
+   - ASS/SSA 자막의 원본 스타일·위치·외곽선·겹침 방지·특수효과를 100% 재현하기 위해 `webplayer/jassub/`에 JASSUB 워커·WASM 및 내장 한글 폴백 폰트(`default-ko.ttf`) 탑재.
+   - `api.php`에 `action=font_dirs` 및 `action=font_index` 엔드포인트 추가 — NAS 폴더(`.ttf`/`.otf`/`.woff2`)의 폰트 패밀리명 인덱스를 제공하고, JASSUB가 자막 스크립트에 실제 등장하는 폰트만 온디맨드로 요청·로드하도록 구현(경로 탐색 차단 및 빈 JSON 객체 `{}` 직렬화 보강).
+2. **데스크톱·iOS 전체화면 ASS 지원 및 라이프사이클 버그 수정**:
+   - 데스크톱/안드로이드에서는 `videoWrapper` 전체화면 + 자동 숨김 `#btn-wrapper-fs` 버튼으로 libass 캔버스 유지, iOS Safari에서는 웹 전체화면(`ios-pseudo-fs`)으로 ASS 렌더링 지원.
+   - `[` / `]` 단축키 JASSUB 싱크 연동, 최소화/복원/리사이즈 시 캔버스 리사이즈, 폰트 폴더 토글 더블탭 레이스 조건 해결(`in-place DOM` 갱신), 모바일 2열 타일 그리드 최적화.
+
+### Phase 28: 모션 UI, 통합 검색, PWA 설치 및 클릭 일시정지 분리 (2026-11-26 ~ 2026-11-28)
+1. **모션 및 탐색 UX 고도화**:
+   - 세그먼트 컨트롤 스프링 슬라이딩 필(`.seg-pill`), Morph Island 토스트, 싱크·배속 롤링 숫자 스테퍼, 모바일 당겨서 새로고침(Pull-to-Refresh), `Loading -> Success` 새로고침 버튼 적용.
+   - 상단 검색바에서 현재 폴더 및 하위 폴더 영상까지 자동 통합 검색(`ensureAllVideosSearchIndex`, `Ctrl+K`), iOS 입력 자동 줌 방지(`16px`), 중복 UI 배지 및 탐색기 이동 버튼 제거(독립 플레이어화).
+2. **PWA 지원 및 터치/데스크톱 클릭 충돌 해소**:
+   - `manifest.webmanifest`, `sw.js`(`/media/`, `Range`, `api.php` 완전 우회), `icons/` 추가.
+   - 데스크톱 ASS/Safari 모드에서만 커스텀 클릭 일시정지 + 중앙 리플 플래시(`Space` 연동)를 적용하고, 일반 비-ASS 영상 및 모바일 터치 기기는 네이티브 `<video controls>` 중앙 재생 버튼을 그대로 보존.
+
+### Phase 29: NAS 기기 간 이어보기 동기화, 이어보기 퀵바, 다중 오디오 및 버그 전수 수정 (2026-11-29 ~ 2026-11-30)
+1. **크로스 디바이스 시청 기록 동기화 (`api.php` + `watch_progress.json`)**:
+   - `action=progress_get` / `action=progress_set` 추가 (`flock` 배타 락 + 임시 파일 원자적 `rename` + 300건 LRU 자동 정리).
+   - 포그라운드 복귀(`visibilitychange`/`focus`) 자동 동기화 및 `_localDirtyProgressKeys` 기반 삭제 동기화 구현(2기기 PC↔iPhone E2E 테스트 100% 통과).
+2. **모바일/시리즈 시청 편의 기능 및 2차 버그 박멸**:
+   - 모바일 좌/우 더블탭 `±10초` 탐색, 다중 오디오 트랙 선택(`stream_sub.py` `audio_tracks`, `fmp4_muxer.php` `$audioTrackNum`, `api.php` `&audio=`), 코덱 정보 표시 추가.
+   - 아이폰 ASS 전체화면 해제 버튼 수정(`#player-modal` 직속 이동, `z-index: 2147483647`, 상단 중앙 배치, `touchend`+`click` 동시 바인딩, 반투명 상시 탭 가능 유지).
+   - ASS 로드 초반 0.1초 일반 자막 깜빡임 제거(`isAssMountPending` 선행 가드).
+   - 모바일 더블탭/`dblclick` 전체화면 충돌, 에피소드 전환 시 배속 초기화, `probe_subs` 오류 시 외부 자막 미선택, HLS 치명적 오류 무한 재시도(최대 3회 제한), `sendBeacon` `_localDirtyProgressKeys` 누수, `?open=` `%` URIError 전수 수정.
+
+### Phase 30: 시네마 글래스 UI 개편, 6개 JS 모듈 리팩토링 및 3탭 설정 모달 (2026-11-30)
+1. **프론트엔드 아키텍처 모듈화 및 CSS 경량화**:
+   - 4,485줄 단일 `app.js`를 의존 순서대로 6개 모듈(`js/core.js`, `js/player.js`, `js/subtitles.js`, `js/controls.js`, `js/ass-settings.js`, `js/enhancements.js`)로 분리하고 구 `app.js` 및 중복·미사용 CSS 규칙 제거.
+2. **미니멀 시네마 트랜스포트 바 & 3탭 설정 모달**:
+   - 브라우저 뒤로가기/모바일 스와이프 백(`history.pushState`/`popstate`), 볼륨·음소거 기억, 화면 비율 전환(`Z`), 취침 타이머(`15/30/60분/이번 화 끝`) 추가.
+   - 상단 헤더를 `[제목]` + `[최소화][전체화면][×]`로 정리하고 하단에 대칭 1줄 트랜스포트 바(`[1.0x]` `[이전|재생·일시정지|다음]` `[설정]`) 구성.
+   - 설정 모달을 스프링 슬라이딩 인디케이터 + 고정 높이의 3탭(`자막 · 오디오` | `재생 도구` | `ASS · 폰트`)으로 개편, 상단/내부 설정 UI 100% 통일.
+   - `다음 화` 5초 자동재생 카드를 1줄 슬림 플로팅 필 + 2px 진행 바로 리디자인, 홈 화면 이어보기를 프레임리스 시네마 글래스 칩 스트립으로 개편, 모바일 정렬 드롭다운 자동 너비 보정.
+
+### Phase 31: 성능 최적화, 자막 색상 커스터마이징, 시청 기록 초기화 및 원클릭 설치기 (2026-12-01)
+1. **성능 최적화 및 UX 보강**:
+   - 목록 API(`all=1` / `folder`)에 `Cache-Control: private, no-cache` + `ETag 304` 헤더 보강(실서버 `304` 검증 완료).
+   - 대량 목록(`renderGrid`) 80개 단위 `IntersectionObserver` 점진 렌더링 적용.
+   - PC 단축키 `[` / `]` · `B` 토스트 피드백 추가 및 설정 모달 내 `HLS` 전환 시 `재생 방식` 텍스트 실시간 갱신.
+2. **사용자 맞춤 기능 및 배포 자동화**:
+   - `재생 도구` 탭에 NAS·전체 기기 연동 **시청 기록 초기화**(`clear_all: true`) 추가.
+   - `자막 · 오디오` 탭에 **자막 글자색(5종 프리셋 + 컬러 피커)** 및 **자막 배경색(4종 프리셋 + 컬러 피커)** 추가(창모드 CSS 변수 + 전체화면 `video::cue` 동시 반영 및 `localStorage` 저장).
+   - 다른 WD My Cloud에도 10초 만에 동일 설치·업데이트할 수 있는 `install_mycloud.py` 및 Windows 더블클릭 래퍼 `install_mycloud.bat` 추가.

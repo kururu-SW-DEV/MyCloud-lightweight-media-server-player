@@ -189,3 +189,20 @@ iPhone/iPad Safari 및 Firefox는 MKV 컨테이너를 네이티브로 재생할 
   - 헤드리스 Chrome 네이티브 HLS 및 `hls.light.min.js` MSE 강제 경로 모두 `1920x1080`, `readyState=4`, 120초 탐색 및 자막 동기화 성공, 콘솔 오류/예외 0건.
   - 실기 iPhone Safari WAN(`:9991`) 스트리밍 및 전체화면 네이티브 자막 정상 동작 확인.
 - **NAS 리소스 건전성**: 가용 RAM `93 MB / 226 MB`, `/tmp/webplayer_sub_ram/` `1.3 MB`, 잔존 고아 프로세스 `0개`.
+
+
+---
+
+## 7. 후속 고도화 (Phase 27 ~ 31, 2026-11-23 ~ 2026-12-01)
+
+1. **고급 ASS 자막 렌더링 (JASSUB / libass WASM) & 온디맨드 폰트**:
+   - 클라이언트 측 WebAssembly libass 엔진을 도입해 ASS 자막의 원본 스타일과 특수효과를 완벽히 렌더링하고, NAS 폰트 폴더에서 자막이 요구하는 폰트만 온디맨드로 내려받도록 구현했습니다.
+   - 아이폰 ASS 전체화면 해제 버튼(`z-index` 최상단, 상단 중앙 배치, `touchend`+`click`, 반투명 상시 유지)과 ASS 초반 0.1초 일반 자막 깜빡임(`isAssMountPending`)을 완전히 해결했습니다.
+2. **크로스 디바이스 이어보기 동기화 & PWA**:
+   - `api.php`(`progress_get`/`progress_set`, `flock` 원자적 쓰기, 300건 LRU, `clear_all` 초기화)로 PC·아이폰·안드로이드 간 시청 기록을 실시간 동기화하고, 홈 화면 프레임리스 시네마 글래스 이어보기 칩 스트립과 PWA 설치를 추가했습니다.
+3. **시네마 글래스 UI 전면 개편 & 6개 JS 모듈 리팩토링**:
+   - 4,485줄 단일 `app.js`를 `js/core.js`, `js/player.js`, `js/subtitles.js`, `js/controls.js`, `js/ass-settings.js`, `js/enhancements.js` 6개 모듈로 분리하고 중복 CSS를 정리했습니다.
+   - 상단 헤더 최소화 + 하단 대칭 1줄 트랜스포트 바(`[1.0x]` `[이전|재생·일시정지|다음]` `[설정]`), 스프링 슬라이딩 3탭 설정 모달(자막 글자색·배경색 프리셋/컬러 피커, 취침 타이머, 화면 비율 `Z`, 다중 오디오, 시청 기록 초기화), 1줄 슬림 `다음 화` 5초 자동재생 필, 모바일 스와이프 백 히스토리 연동을 완성했습니다.
+4. **성능 최적화 & 원클릭 설치 자동화**:
+   - 목록 API `Cache-Control: private, no-cache` + `ETag 304`, 대량 목록 80개 단위 `IntersectionObserver` 점진 렌더링을 적용했습니다.
+   - 다른 WD My Cloud에서도 동일하게 설치할 수 있는 `install_mycloud.py`와 Windows 더블클릭용 `install_mycloud.bat`를 추가했습니다.
