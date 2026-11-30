@@ -534,6 +534,10 @@ if (btnExitPseudoFs) {
     const handleExitPseudoFs = (e) => {
         if (e.type === 'touchend') e.preventDefault();
         e.stopPropagation();
+        if (!btnExitPseudoFs.classList.contains('visible')) {
+            revealPseudoFsExitBtn();
+            return;
+        }
         setIosPseudoFullscreen(false);
     };
     btnExitPseudoFs.addEventListener('touchend', handleExitPseudoFs, { passive: false });

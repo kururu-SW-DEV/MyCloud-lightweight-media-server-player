@@ -1590,8 +1590,12 @@ video::cue {
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
     transition: opacity 0.25s ease, transform 0.16s ease;
-    opacity: 0.38;
+    opacity: 0;
     pointer-events: auto !important;
+    min-height: 36px;
+    min-width: 120px;
+    justify-content: center;
+    align-items: center;
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
 }
