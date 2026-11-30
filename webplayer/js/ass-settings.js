@@ -275,15 +275,24 @@ async function activateAssRendererIfEnabled(assText) {
 
     function renderSettingsMediaInfo() {
         const isOpenWithVideo = !!(activeVideo && playerModal && playerModal.classList.contains('active'));
-        const tabSub = document.getElementById('tab-settings-sub');
-        const tabPlayback = document.getElementById('tab-settings-playback');
-        if (tabSub) tabSub.style.display = isOpenWithVideo ? '' : 'none';
-        if (tabPlayback) tabPlayback.style.display = isOpenWithVideo ? '' : 'none';
-        if (settingsTabsBar) settingsTabsBar.style.display = isOpenWithVideo ? 'grid' : 'none';
-        if (subSectionEl) subSectionEl.style.display = isOpenWithVideo ? 'block' : 'none';
-        if (playbackSectionEl) playbackSectionEl.style.display = isOpenWithVideo ? 'block' : 'none';
-        activateSettingsTab(isOpenWithVideo ? 'sub' : 'ass');
-        if (!isOpenWithVideo || !settingsMediaInfoEl) return;
+        // Always show identical 3-tab Settings UI from both top navbar and player bar
+        if (settingsTabsBar) settingsTabsBar.style.display = 'grid';
+        if (subSectionEl) subSectionEl.style.display = 'block';
+        if (playbackSectionEl) playbackSectionEl.style.display = 'block';
+        const histDesc = document.getElementById('watch-history-count-desc');
+        if (histDesc && typeof loadWatchProgressMap === 'function') {
+            const cnt = Object.keys(loadWatchProgressMap() || {}).length;
+            histDesc.textContent = cnt > 0
+                ? `저장된 기록 ${cnt}개 · NAS와 모든 기기의 이어보기·시청완료 기록을 삭제합니다.`
+                : '저장된 시청 기록이 없습니다.';
+        }
+        if (!settingsMediaInfoEl) return;
+        if (!isOpenWithVideo) {
+            settingsMediaInfoEl.innerHTML = `
+                <div class="media-info-row"><span class="media-info-key">재생 상태</span><span class="media-info-val">재생 중인 영상 없음</span></div>
+            `;
+            return;
+        }
         const res = (videoPlayer && videoPlayer.videoWidth)
             ? `${videoPlayer.videoWidth} × ${videoPlayer.videoHeight}`
             : '확인 중';
@@ -303,6 +312,14 @@ async function activateAssRendererIfEnabled(assText) {
             <div class="media-info-row"><span class="media-info-key">파일 크기</span><span class="media-info-val">${escapeHtml(activeVideo.size_formatted || '-')}</span></div>
         `;
     }
+    window.refreshSettingsMediaInfo = function() {
+        if (settingsModal && settingsModal.classList.contains('active')) {
+            const activePanel = settingsModal.querySelector('.settings-tab-panel.active');
+            const keepTab = activePanel ? activePanel.dataset.tabPanel : 'sub';
+            renderSettingsMediaInfo();
+            if (keepTab) activateSettingsTab(keepTab);
+        }
+    };
 
     function updateSummaryAndFallback() {
         const enabledFonts = [];
@@ -465,6 +482,7 @@ async function activateAssRendererIfEnabled(assText) {
     function openSettingsModal() {
         assSettingsDirty = false;
         if (pickerBox) pickerBox.style.display = 'none';
+        activateSettingsTab('sub');
         renderSettingsMediaInfo();
         settingsModal.classList.add('active');
         refreshSettingsUI();

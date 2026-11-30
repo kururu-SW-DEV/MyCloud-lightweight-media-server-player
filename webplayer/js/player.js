@@ -76,6 +76,9 @@ function updateHlsButtonUI(video) {
         btnHlsRemux.classList.remove('is-active-pill');
         if (hlsRemuxText) hlsRemuxText.textContent = 'HLS';
     }
+    if (typeof window.refreshSettingsMediaInfo === 'function') {
+        window.refreshSettingsMediaInfo();
+    }
 }
 
 function applyCurrentPlaybackSpeed() {

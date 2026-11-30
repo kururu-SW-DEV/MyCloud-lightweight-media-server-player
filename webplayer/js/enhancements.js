@@ -573,59 +573,36 @@ function updateAudioTrackSelector(tracks) {
         sleepTimerBtn.addEventListener('click', cycleSleepTimer);
     }
 
-    // PNG Snapshot Capture (100% browser-side Canvas)
-    const snapshotBtn = document.getElementById('btn-snapshot');
-    function captureVideoSnapshot() {
-        if (!videoPlayer || !videoPlayer.videoWidth || !videoPlayer.videoHeight) {
-            showToast('영상이 로드된 후 스냅샷을 저장할 수 있습니다.');
-            return;
-        }
-        try {
-            const canvas = document.createElement('canvas');
-            canvas.width = videoPlayer.videoWidth;
-            canvas.height = videoPlayer.videoHeight;
-            const ctx = canvas.getContext('2d');
-            if (!ctx) throw new Error('Canvas unavailable');
-            ctx.drawImage(videoPlayer, 0, 0, canvas.width, canvas.height);
-            // Composite active JASSUB ASS subtitle canvas if present
-            if (typeof isJassubActive !== 'undefined' && isJassubActive && videoWrapper) {
-                const assCanvas = videoWrapper.querySelector('.JASSUB canvas');
-                if (assCanvas && assCanvas.width > 0 && assCanvas.height > 0) {
-                    try { ctx.drawImage(assCanvas, 0, 0, canvas.width, canvas.height); } catch (e) {}
-                }
+    // Clear All Watch History (Local + NAS Sync)
+    const clearHistBtn = document.getElementById('btn-clear-watch-history');
+    if (clearHistBtn) {
+        clearHistBtn.addEventListener('click', async () => {
+            const map = loadWatchProgressMap();
+            const count = Object.keys(map || {}).length;
+            if (count === 0) {
+                showToast('초기화할 시청 기록이 없습니다.');
+                return;
             }
-            const baseName = (activeVideo && activeVideo.name ? activeVideo.name.replace(/\.[^.]+$/, '') : 'snapshot')
-                .replace(/[\\/:*?"<>|]/g, '_');
-            const secStr = formatShortClock(videoPlayer.currentTime || 0).replace(/:/g, '-');
-            const filename = `${baseName}_${secStr}.png`;
-            const triggerDownload = (href, revokeLater) => {
-                const a = document.createElement('a');
-                a.href = href;
-                a.download = filename;
-                document.body.appendChild(a);
-                a.click();
-                document.body.removeChild(a);
-                if (revokeLater) setTimeout(() => URL.revokeObjectURL(href), 5000);
-                showToast(`스냅샷 저장: ${filename}`);
-            };
-            if (canvas.toBlob) {
-                canvas.toBlob((blob) => {
-                    if (!blob) {
-                        showToast('스냅샷 생성에 실패했습니다.');
-                        return;
-                    }
-                    triggerDownload(URL.createObjectURL(blob), true);
-                }, 'image/png');
-            } else {
-                triggerDownload(canvas.toDataURL('image/png'), false);
+            if (!window.confirm(`저장된 시청 기록 ${count}개를 모두 초기화할까요?\n(NAS와 연결된 모든 기기에서 삭제됩니다.)`)) {
+                return;
             }
-        } catch (err) {
-            console.error('Snapshot failed:', err);
-            showToast('스냅샷 저장 실패 (브라우저 보안 제한 또는 미지원).');
-        }
-    }
-    if (snapshotBtn) {
-        snapshotBtn.addEventListener('click', captureVideoSnapshot);
+            _watchProgressMap = {};
+            _localDirtyProgressKeys.clear();
+            try { localStorage.removeItem(WATCH_PROGRESS_KEY); } catch (e) {}
+            try {
+                await fetch('api.php?action=progress_set', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ clear_all: true })
+                });
+            } catch (e) {}
+            if (typeof hideResumeBanner === 'function') hideResumeBanner();
+            applySortAndRender();
+            if (typeof window.refreshSettingsMediaInfo === 'function') {
+                window.refreshSettingsMediaInfo();
+            }
+            showToast('모든 시청 기록을 초기화했습니다.');
+        });
     }
 
     // Multi-Audio track selector

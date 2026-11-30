@@ -3444,3 +3444,14 @@ video::cue {
         min-height: 280px;
     }
 }
+
+.settings-danger-btn {
+    border-color: rgba(239, 68, 68, 0.35) !important;
+    background: rgba(239, 68, 68, 0.12) !important;
+    color: #fca5a5 !important;
+}
+.settings-danger-btn:hover {
+    border-color: rgba(239, 68, 68, 0.65) !important;
+    background: rgba(239, 68, 68, 0.24) !important;
+    color: #fecaca !important;
+}

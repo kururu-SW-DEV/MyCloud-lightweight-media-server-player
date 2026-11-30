@@ -277,22 +277,27 @@ document.addEventListener('keydown', (e) => {
             subBgEnabled = !subBgEnabled;
             safeSetItem('mycloud_sub_bg', subBgEnabled ? 'true' : 'false');
             applySubtitleStyle();
+            showToast(subBgEnabled ? '자막 배경: 있음' : '자막 배경: 없음');
         } else if (e.key === '+' || e.key === '=') {
             updateSubtitleScale(subScale + 0.15);
         } else if (e.key === '-' || e.key === '_') {
             updateSubtitleScale(subScale - 0.15);
         } else if (e.key === '[') {
             subtitleOffset -= 0.5;
-            animateRollingValue(syncDisplay, (subtitleOffset >= 0 ? '+' : '') + subtitleOffset.toFixed(1) + 's', 'down');
+            const label = (subtitleOffset >= 0 ? '+' : '') + subtitleOffset.toFixed(1) + 's';
+            animateRollingValue(syncDisplay, label, 'down');
             if (typeof syncJassubTimeOffset === 'function') syncJassubTimeOffset();
             syncCuesToTextTrack();
             updateSubtitleDisplay();
+            showToast(`자막 싱크: ${label}`);
         } else if (e.key === ']') {
             subtitleOffset += 0.5;
-            animateRollingValue(syncDisplay, (subtitleOffset >= 0 ? '+' : '') + subtitleOffset.toFixed(1) + 's', 'up');
+            const label = (subtitleOffset >= 0 ? '+' : '') + subtitleOffset.toFixed(1) + 's';
+            animateRollingValue(syncDisplay, label, 'up');
             if (typeof syncJassubTimeOffset === 'function') syncJassubTimeOffset();
             syncCuesToTextTrack();
             updateSubtitleDisplay();
+            showToast(`자막 싱크: ${label}`);
         } else if (e.shiftKey && (e.key === 'N' || e.key === 'n')) {
             playNextVideo();
         } else if (e.shiftKey && (e.key === 'P' || e.key === 'p')) {

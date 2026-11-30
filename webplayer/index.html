@@ -12,7 +12,7 @@
     <link rel="manifest" href="manifest.webmanifest?v=20261126_1">
     <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2338bdf8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2' y='4' width='20' height='16' rx='2.5'%3E%3C/rect%3E%3Cpolygon points='10 9 15 12 10 15 10 9' fill='%2338bdf8'%3E%3C/polygon%3E%3C/svg%3E">
-    <link rel="stylesheet" href="style.css?v=20261130_17">
+    <link rel="stylesheet" href="style.css?v=20261130_19">
 </head>
 <body>
     <div class="app-container">
@@ -313,10 +313,10 @@
                         </div>
                         <div class="settings-row settings-row-bordered">
                             <div class="settings-row-info">
-                                <div class="settings-row-title">현재 화면 스냅샷</div>
-                                <div class="settings-row-desc">현재 영상 프레임(ASS 자막 포함)을 PNG로 저장</div>
+                                <div class="settings-row-title">시청 기록 초기화</div>
+                                <div class="settings-row-desc" id="watch-history-count-desc">NAS와 이 기기의 모든 이어보기·시청완료 기록을 삭제합니다.</div>
                             </div>
-                            <button id="btn-snapshot" class="btn btn-small settings-tool-btn" type="button">캡처</button>
+                            <button id="btn-clear-watch-history" class="btn btn-small settings-tool-btn settings-danger-btn" type="button">초기화</button>
                         </div>
                         <div class="settings-row settings-row-bordered settings-media-info-row">
                             <div id="settings-media-info" class="settings-media-info"></div>
@@ -396,11 +396,11 @@
     <div id="toast" class="toast"></div>
 
     <script src="jassub/jassub.umd.js?v=1.7.17"></script>
-    <script src="js/core.js?v=20261130_15"></script>
-    <script src="js/player.js?v=20261130_11"></script>
-    <script src="js/subtitles.js?v=20261130_11"></script>
-    <script src="js/controls.js?v=20261130_11"></script>
-    <script src="js/ass-settings.js?v=20261130_14"></script>
-    <script src="js/enhancements.js?v=20261130_16"></script>
+    <script src="js/core.js?v=20261130_18"></script>
+    <script src="js/player.js?v=20261130_18"></script>
+    <script src="js/subtitles.js?v=20261130_18"></script>
+    <script src="js/controls.js?v=20261130_18"></script>
+    <script src="js/ass-settings.js?v=20261130_19"></script>
+    <script src="js/enhancements.js?v=20261130_20"></script>
 </body>
 </html>

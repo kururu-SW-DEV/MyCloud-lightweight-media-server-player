@@ -1471,7 +1471,56 @@ if (metaShowBtn) {
     });
 }
 
+let _gridRenderObserver = null;
+const GRID_CHUNK_SIZE = 80;
+
+function buildVideoCardHtml(v, isSearching) {
+    let badgesHtml = '';
+    const wp = (typeof getWatchProgress === 'function') ? getWatchProgress(v.rel_path) : null;
+    let progressBarHtml = '';
+    if (wp && wp.done) {
+        badgesHtml += '<span class="badge badge-watched">시청완료</span>';
+        progressBarHtml = '<div class="card-progress-track"><div class="card-progress-fill" style="width:100%;"></div></div>';
+    } else if (wp && wp.t >= 10 && wp.d > 0) {
+        const pct = Math.min(99, Math.max(2, Math.round((wp.t / wp.d) * 100)));
+        badgesHtml += `<span class="badge badge-resume">${formatShortClock(wp.t)}</span>`;
+        progressBarHtml = `<div class="card-progress-track"><div class="card-progress-fill" style="width:${pct}%;"></div></div>`;
+    }
+    if (v.subtitles && v.subtitles.length > 0) {
+        badgesHtml += v.subtitles.map(s => `<span class="badge badge-${s.ext}">${s.ext.toUpperCase()}</span>`).join('');
+    }
+    const folderTag = ((currentMode === 'all' || isSearching) && v.folder)
+        ? `<div class="card-folder-path" title="${escapeHtml(v.folder)}">${PLAYER_SVG.folderSmall} <span>${escapeHtml(v.folder)}</span></div>`
+        : '';
+    return `
+        <div class="video-card" onclick="openPlayer('${pathEncode(v.rel_path)}')">
+            <div class="card-thumbnail">
+                <span class="card-format-badge">${v.ext}</span>
+                <div class="play-icon-overlay">${PLAYER_SVG.play}</div>
+                ${progressBarHtml}
+            </div>
+            <div class="card-content">
+                <div class="list-main-col">
+                    ${folderTag}
+                    <div class="card-title" title="${escapeHtml(v.name)}">${escapeHtml(v.name)}</div>
+                </div>
+                <div class="list-sub-col">
+                    <div class="card-meta">
+                        <span class="meta-size">${v.size_formatted}</span>
+                        <span class="meta-date">${(v.mtime_formatted || '').split(' ')[0]}</span>
+                    </div>
+                    ${badgesHtml ? `<div class="card-badges">${badgesHtml}</div>` : ''}
+                </div>
+            </div>
+        </div>
+    `;
+}
+
 function renderGrid(dirs, videos) {
+    if (_gridRenderObserver) {
+        try { _gridRenderObserver.disconnect(); } catch (e) {}
+        _gridRenderObserver = null;
+    }
     if ((!dirs || dirs.length === 0) && (!videos || videos.length === 0)) {
         let emptyHtml = '<div class="loading-spinner">표시할 항목이 없습니다.';
         if (currentMode === 'folder' && currentParentDir !== null) {
@@ -1537,55 +1586,51 @@ function renderGrid(dirs, videos) {
         });
     }
     
-    if (videos && videos.length > 0) {
-        videos.forEach(v => {
-            let badgesHtml = '';
-            const wp = (typeof getWatchProgress === 'function') ? getWatchProgress(v.rel_path) : null;
-            let progressBarHtml = '';
-            if (wp && wp.done) {
-                badgesHtml += '<span class="badge badge-watched">시청완료</span>';
-                progressBarHtml = '<div class="card-progress-track"><div class="card-progress-fill" style="width:100%;"></div></div>';
-            } else if (wp && wp.t >= 10 && wp.d > 0) {
-                const pct = Math.min(99, Math.max(2, Math.round((wp.t / wp.d) * 100)));
-                badgesHtml += `<span class="badge badge-resume">${formatShortClock(wp.t)}</span>`;
-                progressBarHtml = `<div class="card-progress-track"><div class="card-progress-fill" style="width:${pct}%;"></div></div>`;
-            }
-            if (v.subtitles && v.subtitles.length > 0) {
-                badgesHtml += v.subtitles.map(s => `<span class="badge badge-${s.ext}">${s.ext.toUpperCase()}</span>`).join('');
-            }
-            
-            const isSearching = !!(searchInput && searchInput.value.trim());
-            const folderTag = ((currentMode === 'all' || isSearching) && v.folder)
-                ? `<div class="card-folder-path" title="${escapeHtml(v.folder)}">${PLAYER_SVG.folderSmall} <span>${escapeHtml(v.folder)}</span></div>`
-                : '';
-                
-            html += `
-                <div class="video-card" onclick="openPlayer('${pathEncode(v.rel_path)}')">
-                    <div class="card-thumbnail">
-                        <span class="card-format-badge">${v.ext}</span>
-                        <div class="play-icon-overlay">${PLAYER_SVG.play}</div>
-                        ${progressBarHtml}
-                    </div>
-                    <div class="card-content">
-                        <div class="list-main-col">
-                            ${folderTag}
-                            <div class="card-title" title="${escapeHtml(v.name)}">${escapeHtml(v.name)}</div>
-                        </div>
-                        <div class="list-sub-col">
-                            <div class="card-meta">
-                                <span class="meta-size">${v.size_formatted}</span>
-                                <span class="meta-date">${(v.mtime_formatted || '').split(' ')[0]}</span>
-                            </div>
-                            ${badgesHtml ? `<div class="card-badges">${badgesHtml}</div>` : ''}
-                        </div>
-                    </div>
-                </div>
-            `;
-        });
+    const isSearching = !!(searchInput && searchInput.value.trim());
+    const totalVideos = (videos && videos.length) ? videos.length : 0;
+    const initialCount = Math.min(totalVideos, GRID_CHUNK_SIZE);
+    for (let i = 0; i < initialCount; i++) {
+        html += buildVideoCardHtml(videos[i], isSearching);
     }
-    
+
     videoGrid.innerHTML = html;
     applyMetaVisibility();
+
+    if (totalVideos > initialCount) {
+        let rendered = initialCount;
+        const sentinel = document.createElement('div');
+        sentinel.className = 'grid-load-sentinel';
+        sentinel.style.cssText = 'grid-column:1/-1;height:1px;';
+        videoGrid.appendChild(sentinel);
+
+        const appendNextChunk = () => {
+            const nextEnd = Math.min(totalVideos, rendered + GRID_CHUNK_SIZE);
+            let chunkHtml = '';
+            for (let i = rendered; i < nextEnd; i++) {
+                chunkHtml += buildVideoCardHtml(videos[i], isSearching);
+            }
+            rendered = nextEnd;
+            sentinel.insertAdjacentHTML('beforebegin', chunkHtml);
+            if (rendered >= totalVideos) {
+                if (_gridRenderObserver) {
+                    _gridRenderObserver.disconnect();
+                    _gridRenderObserver = null;
+                }
+                sentinel.remove();
+            }
+        };
+
+        if (typeof IntersectionObserver !== 'undefined') {
+            _gridRenderObserver = new IntersectionObserver((entries) => {
+                if (entries.some(e => e.isIntersecting)) {
+                    appendNextChunk();
+                }
+            }, { rootMargin: '400px 0px' });
+            _gridRenderObserver.observe(sentinel);
+        } else {
+            while (rendered < totalVideos) appendNextChunk();
+        }
+    }
 }
 
 window.openFolder = function(encodedPath) {

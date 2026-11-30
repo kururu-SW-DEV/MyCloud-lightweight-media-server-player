@@ -374,7 +374,10 @@ if (isset($_GET['action']) && $_GET['action'] === 'progress_set') {
     $map = readProgressStore($progressStoreFile);
     $changed = false;
 
-    if (isset($payload['delete']) && is_string($payload['delete'])) {
+    if (!empty($payload['clear_all'])) {
+        $map = array();
+        $changed = true;
+    } elseif (isset($payload['delete']) && is_string($payload['delete'])) {
         $delKey = trim($payload['delete']);
         if ($delKey !== '' && isset($map[$delKey])) {
             unset($map[$delKey]);
@@ -1918,6 +1921,7 @@ if ($mode === 'all') {
     });
     
     $etag = '"' . md5($baseDir . ':' . $maxMtime . ':' . count($allVideos) . ':' . count($allSubs)) . '"';
+    header('Cache-Control: private, no-cache');
     header('ETag: ' . $etag);
     $clientEtag = isset($_SERVER['HTTP_IF_NONE_MATCH']) ? trim($_SERVER['HTTP_IF_NONE_MATCH']) : '';
     if (strpos($clientEtag, 'W/') === 0) {
@@ -2103,6 +2107,7 @@ usort($videos, function($a, $b) {
 });
 
 $etag = '"' . md5($targetDir . ':' . $maxFolderMtime . ':' . count($items)) . '"';
+header('Cache-Control: private, no-cache');
 header('ETag: ' . $etag);
 $clientEtag = isset($_SERVER['HTTP_IF_NONE_MATCH']) ? trim($_SERVER['HTTP_IF_NONE_MATCH']) : '';
 if (strpos($clientEtag, 'W/') === 0) {
