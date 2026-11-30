@@ -3251,7 +3251,7 @@ video::cue {
    Minimal Cinema Transport Footer & Consolidated Settings Rows
    ========================================================================= */
 .modal-footer.modal-footer-transport {
-    padding: 9px 14px;
+    padding: 10px 14px;
     justify-content: center;
     align-items: center;
 }
@@ -3266,50 +3266,111 @@ video::cue {
 }
 
 .transport-cluster {
+    height: 40px;
     padding: 3px;
     gap: 4px;
     border-radius: 999px;
-    background: rgba(255, 255, 255, 0.055);
-    border: 1px solid rgba(255, 255, 255, 0.09);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.075) 0%, rgba(255, 255, 255, 0.03) 100%);
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    box-shadow:
+        0 6px 18px rgba(0, 0, 0, 0.42),
+        inset 0 1px 0 rgba(255, 255, 255, 0.1);
 }
 
 .transport-cluster .transport-btn {
     height: 32px;
-    padding: 0 12px;
+    padding: 0 13px;
     border-radius: 999px;
-    font-size: 0.8rem;
+    font-size: 0.79rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: #cbd5e1;
+    transition: background-color 0.16s ease, color 0.16s ease, transform 0.12s ease;
+}
+
+.transport-cluster .transport-btn svg {
+    opacity: 0.82;
+    transition: opacity 0.16s ease;
+}
+
+.transport-cluster .transport-btn:hover {
+    background: rgba(255, 255, 255, 0.09);
+    color: #f8fafc;
+    transform: none;
+    box-shadow: none;
+}
+
+.transport-cluster .transport-btn:hover svg {
+    opacity: 1;
+}
+
+.transport-cluster .transport-btn:active {
+    transform: scale(0.94);
 }
 
 .transport-cluster .transport-play-btn {
-    width: 38px;
+    width: 32px;
     height: 32px;
     padding: 0;
     border-radius: 999px;
-    background: rgba(56, 189, 248, 0.2);
-    border: 1px solid rgba(56, 189, 248, 0.42);
-    color: #e0f2fe;
+    background: linear-gradient(180deg, rgba(56, 189, 248, 0.34) 0%, rgba(14, 165, 233, 0.2) 100%);
+    border: 1px solid rgba(125, 211, 252, 0.48);
+    color: #f0f9ff;
     justify-content: center;
+    box-shadow:
+        0 0 14px rgba(56, 189, 248, 0.24),
+        inset 0 1px 0 rgba(255, 255, 255, 0.32);
+    transition: background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, transform 0.12s ease;
 }
 
 .transport-cluster .transport-play-btn:hover {
-    background: rgba(56, 189, 248, 0.34);
-    border-color: rgba(56, 189, 248, 0.65);
+    background: linear-gradient(180deg, rgba(56, 189, 248, 0.48) 0%, rgba(14, 165, 233, 0.32) 100%);
+    border-color: rgba(125, 211, 252, 0.75);
+    box-shadow:
+        0 0 18px rgba(56, 189, 248, 0.4),
+        inset 0 1px 0 rgba(255, 255, 255, 0.42);
     color: #ffffff;
+    transform: none;
+}
+
+.transport-cluster .transport-play-btn:active {
+    transform: scale(0.92);
 }
 
 .transport-pill-btn {
-    height: 36px;
-    padding: 0 12px;
+    height: 40px;
+    padding: 0 14px;
     border-radius: 999px !important;
-    background: rgba(255, 255, 255, 0.055) !important;
-    border: 1px solid rgba(255, 255, 255, 0.09) !important;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0.025) 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    box-shadow:
+        0 6px 16px rgba(0, 0, 0, 0.36),
+        inset 0 1px 0 rgba(255, 255, 255, 0.09);
     color: #cbd5e1;
+    font-size: 0.79rem;
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
+    transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.12s ease;
+}
+
+.transport-pill-btn svg {
+    opacity: 0.78;
+    transition: opacity 0.16s ease;
 }
 
 .transport-pill-btn:hover {
-    background: rgba(255, 255, 255, 0.12) !important;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.13) 0%, rgba(255, 255, 255, 0.06) 100%) !important;
+    border-color: rgba(255, 255, 255, 0.18) !important;
     color: #f8fafc;
+    transform: none;
+}
+
+.transport-pill-btn:hover svg {
+    opacity: 1;
+}
+
+.transport-pill-btn:active {
+    transform: scale(0.94);
 }
 
 .settings-row-stack {
@@ -3333,24 +3394,27 @@ video::cue {
 
 @media (max-width: 640px) {
     .modal-footer.modal-footer-transport {
-        padding: 8px 10px 10px;
+        padding: 9px 10px 11px;
     }
     .transport-bar {
         gap: 8px;
     }
+    .transport-cluster {
+        height: 36px;
+    }
     .transport-cluster .transport-btn {
-        height: 30px;
+        height: 28px;
         padding: 0 11px;
-        font-size: 0.78rem;
+        font-size: 0.77rem;
     }
     .transport-cluster .transport-play-btn {
-        width: 36px;
-        height: 30px;
+        width: 28px;
+        height: 28px;
     }
     .transport-pill-btn {
-        height: 34px;
-        padding: 0 10px;
-        font-size: 0.78rem;
+        height: 36px;
+        padding: 0 11px;
+        font-size: 0.77rem;
     }
 }
 
