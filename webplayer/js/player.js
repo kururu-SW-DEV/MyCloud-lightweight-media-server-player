@@ -244,7 +244,8 @@ window.openPlayer = async function(encodedRelPath) {
     if (startWithHls) {
         showToast('실시간 HLS 리먹싱 모드로 재생합니다.');
     }
-    const savedProg = (typeof getWatchProgress === 'function') ? getWatchProgress(video.rel_path) : null;
+    const resumeOn = (typeof isResumeFeatureEnabled === 'function') ? isResumeFeatureEnabled() : true;
+    const savedProg = (resumeOn && typeof getWatchProgress === 'function') ? getWatchProgress(video.rel_path) : null;
     const resumeSec = (savedProg && !savedProg.done && savedProg.t >= 10) ? savedProg.t : 0;
     attachVideoSource(video, startWithHls, resumeSec);
     if (typeof hideResumeBanner === 'function') hideResumeBanner();

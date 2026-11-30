@@ -1480,7 +1480,8 @@ const GRID_CHUNK_SIZE = 80;
 
 function buildVideoCardHtml(v, isSearching) {
     let badgesHtml = '';
-    const wp = (typeof getWatchProgress === 'function') ? getWatchProgress(v.rel_path) : null;
+    const resumeOn = (typeof isResumeFeatureEnabled === 'function') ? isResumeFeatureEnabled() : true;
+    const wp = (resumeOn && typeof getWatchProgress === 'function') ? getWatchProgress(v.rel_path) : null;
     let progressBarHtml = '';
     if (wp && wp.done) {
         badgesHtml += '<span class="badge badge-watched">시청완료</span>';

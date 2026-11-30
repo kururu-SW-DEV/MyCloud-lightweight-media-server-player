@@ -156,7 +156,12 @@ window.addEventListener('keydown', (e) => {
 // 12. Watch Progress & Resume Playback (Zero-Server LocalStorage LRU)
 // =========================================================================
 const WATCH_PROGRESS_KEY = 'mycloud_watch_progress_v1';
+const RESUME_ENABLED_KEY = 'mycloud_resume_enabled_v1';
 const WATCH_PROGRESS_MAX = 300;
+let _resumeFeatureEnabled = safeGetItem(RESUME_ENABLED_KEY, 'true') !== 'false';
+function isResumeFeatureEnabled() {
+    return _resumeFeatureEnabled;
+}
 let _watchProgressMap = null;
 let _lastProgressSaveAt = 0;
 let _lastServerSyncAt = 0;
@@ -268,6 +273,7 @@ function getWatchProgress(relPath) {
 }
 
 function saveCurrentWatchProgress(force = false) {
+    if (!_resumeFeatureEnabled) return;
     if (!activeVideo || !videoPlayer) return;
     const now = Date.now();
     if (!force && (now - _lastProgressSaveAt) < 4500) return;
@@ -324,6 +330,7 @@ function showResumeBanner(sec) {
 }
 
 function markActiveVideoCompleted() {
+    if (!_resumeFeatureEnabled) return;
     if (!activeVideo || !videoPlayer) return;
     const dur = (isFinite(videoPlayer.duration) && videoPlayer.duration > 0)
         ? Math.floor(videoPlayer.duration)
@@ -390,8 +397,8 @@ function renderContinueWatchingBar() {
     if (!bar || !strip) return;
 
     const isSearching = !!(searchInput && searchInput.value.trim());
-    // Show ONLY on Public root home screen so it never clutters subfolders
-    if (currentMode !== 'folder' || currentDir !== '' || isSearching) {
+    // Show ONLY when feature enabled and on Public root home screen
+    if (!_resumeFeatureEnabled || currentMode !== 'folder' || currentDir !== '' || isSearching) {
         bar.style.display = 'none';
         return;
     }
@@ -571,6 +578,24 @@ function updateAudioTrackSelector(tracks) {
 
     if (sleepTimerBtn) {
         sleepTimerBtn.addEventListener('click', cycleSleepTimer);
+    }
+
+    // Resume / Continue Watching Feature Toggle
+    const chkResumeEnabled = document.getElementById('setting-resume-enabled');
+    if (chkResumeEnabled) {
+        chkResumeEnabled.checked = _resumeFeatureEnabled;
+        chkResumeEnabled.addEventListener('change', () => {
+            _resumeFeatureEnabled = chkResumeEnabled.checked;
+            safeSetItem(RESUME_ENABLED_KEY, _resumeFeatureEnabled ? 'true' : 'false');
+            if (!_resumeFeatureEnabled && typeof hideResumeBanner === 'function') {
+                hideResumeBanner();
+            }
+            if (_resumeFeatureEnabled) {
+                syncProgressFromNas(true);
+            }
+            applySortAndRender();
+            showToast(_resumeFeatureEnabled ? '이어보기 기능을 켰습니다.' : '이어보기 기능을 껐습니다.');
+        });
     }
 
     // Clear All Watch History (Local + NAS Sync)
