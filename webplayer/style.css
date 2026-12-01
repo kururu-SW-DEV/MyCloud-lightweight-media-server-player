@@ -3327,7 +3327,7 @@ video::cue {
 }
 
 .transport-cluster .transport-play-btn {
-    width: 32px;
+    width: 52px;
     height: 32px;
     padding: 0;
     border-radius: 999px;
@@ -3426,7 +3426,7 @@ video::cue {
         font-size: 0.77rem;
     }
     .transport-cluster .transport-play-btn {
-        width: 28px;
+        width: 44px;
         height: 28px;
     }
     .transport-pill-btn {
