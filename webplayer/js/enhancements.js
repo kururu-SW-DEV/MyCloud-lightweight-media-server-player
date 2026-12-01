@@ -498,7 +498,7 @@ function updateAudioTrackSelector(tracks) {
         window.isAspectFill = !!enable;
         if (videoWrapper) videoWrapper.classList.toggle('aspect-fill', window.isAspectFill);
         if (aspectFillBtn) {
-            aspectFillBtn.textContent = window.isAspectFill ? '채움' : '비율';
+            aspectFillBtn.textContent = window.isAspectFill ? '꽉 채우기' : '원본 비율';
             aspectFillBtn.classList.toggle('is-active-pill', window.isAspectFill);
         }
         if (typeof resizeJassubIfActive === 'function') resizeJassubIfActive();
@@ -525,14 +525,14 @@ function updateAudioTrackSelector(tracks) {
         if (!sleepTimerBtn) return;
         const m = window.sleepTimerMode;
         if (m === 'off') {
-            sleepTimerBtn.textContent = '취침';
+            sleepTimerBtn.textContent = '꺼짐';
             sleepTimerBtn.classList.remove('is-active-pill');
         } else if (m === 'end') {
-            sleepTimerBtn.textContent = '취침 끝';
+            sleepTimerBtn.textContent = '이번 화 끝';
             sleepTimerBtn.classList.add('is-active-pill');
         } else {
             const remMin = Math.max(1, Math.ceil((sleepEndAt - Date.now()) / 60000));
-            sleepTimerBtn.textContent = `취침 ${remMin}m`;
+            sleepTimerBtn.textContent = `${remMin}분 후`;
             sleepTimerBtn.classList.add('is-active-pill');
         }
     }

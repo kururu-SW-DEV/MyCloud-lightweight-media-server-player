@@ -43,7 +43,15 @@ function applySubtitleStyle() {
         }
     }
     if (subBgToggleBtn) {
-        subBgToggleBtn.innerHTML = subBgEnabled ? `${PLAYER_SVG.subBgOn} <span>배경: 있음</span>` : `${PLAYER_SVG.subBgOff} <span>배경: 없음</span>`;
+        if (subBgToggleBtn.type === 'checkbox') {
+            subBgToggleBtn.checked = !!subBgEnabled;
+        } else {
+            subBgToggleBtn.innerHTML = subBgEnabled ? `${PLAYER_SVG.subBgOn} <span>배경: 있음</span>` : `${PLAYER_SVG.subBgOff} <span>배경: 없음</span>`;
+        }
+    }
+    const subScaleDisp = document.getElementById('sub-scale-display');
+    if (subScaleDisp) {
+        subScaleDisp.textContent = `${Math.round(subScale * 100)}%`;
     }
 
     const subBgRgba = hexToRgba(subBgHex, 0.78);
@@ -130,8 +138,9 @@ function updateSubtitleScale(newScale) {
 }
 
 if (subBgToggleBtn) {
-    subBgToggleBtn.addEventListener('click', () => {
-        subBgEnabled = !subBgEnabled;
+    const evt = subBgToggleBtn.type === 'checkbox' ? 'change' : 'click';
+    subBgToggleBtn.addEventListener(evt, () => {
+        subBgEnabled = subBgToggleBtn.type === 'checkbox' ? !!subBgToggleBtn.checked : !subBgEnabled;
         safeSetItem('mycloud_sub_bg', subBgEnabled ? 'true' : 'false');
         applySubtitleStyle();
     });
