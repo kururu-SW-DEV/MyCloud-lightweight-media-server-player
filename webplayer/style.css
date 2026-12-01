@@ -2097,23 +2097,27 @@ video::cue {
     cursor: pointer;
     opacity: 0;
     pointer-events: none;
+    -webkit-tap-highlight-color: transparent;
+    outline: none;
     transition: opacity 0.22s ease, transform 0.16s ease, background-color 0.16s ease;
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
 }
 
 .video-wrapper.controls-visible .btn-wrapper-fs,
-.btn-wrapper-fs:hover,
 .btn-wrapper-fs:focus-visible {
     opacity: 0.92;
     pointer-events: auto;
 }
 
-.btn-wrapper-fs:hover {
-    opacity: 1;
-    background: rgba(56, 189, 248, 0.85);
-    color: #090d16;
-    border-color: rgba(56, 189, 248, 0.95);
-    transform: scale(1.06);
+@media (hover: hover) and (pointer: fine) {
+    .btn-wrapper-fs:hover {
+        opacity: 1;
+        pointer-events: auto;
+        background: rgba(56, 189, 248, 0.85);
+        color: #090d16;
+        border-color: rgba(56, 189, 248, 0.95);
+        transform: scale(1.06);
+    }
 }
 
 .btn-wrapper-fs:active {

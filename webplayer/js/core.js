@@ -575,6 +575,7 @@ function revealWrapperFsBtn() {
 if (btnWrapperFs) {
     btnWrapperFs.addEventListener('click', (e) => {
         e.stopPropagation();
+        btnWrapperFs.blur();
         toggleFullscreen();
     });
 }
