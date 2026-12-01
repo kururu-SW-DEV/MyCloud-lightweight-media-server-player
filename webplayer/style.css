@@ -2852,12 +2852,14 @@ video::cue {
     pointer-events: none;
     z-index: 2147483644;
     opacity: 0;
+    visibility: hidden;
 }
 
 .seek-ripple-left { left: 12%; }
 .seek-ripple-right { right: 12%; }
 
 .seek-ripple.show {
+    visibility: visible;
     animation: seekRippleFlash 0.52s cubic-bezier(0.22, 1.15, 0.36, 1) forwards;
 }
 

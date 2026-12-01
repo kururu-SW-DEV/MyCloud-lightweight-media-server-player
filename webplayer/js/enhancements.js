@@ -648,15 +648,60 @@ function updateAudioTrackSelector(tracks) {
     const rippleR = document.getElementById('seek-ripple-right');
     let lastTapTime = 0;
     let lastTapSide = '';
+    let modalOpenedAt = 0;
+    const rippleTimers = new WeakMap();
+
+    function clearSeekRipples() {
+        lastTapTime = 0;
+        lastTapSide = '';
+        [rippleL, rippleR].forEach(el => {
+            if (!el) return;
+            const prev = rippleTimers.get(el);
+            if (prev) clearTimeout(prev);
+            el.classList.remove('show');
+        });
+    }
+
     function flashSeekRipple(el) {
         if (!el) return;
+        const prev = rippleTimers.get(el);
+        if (prev) clearTimeout(prev);
         el.classList.remove('show');
         void el.offsetWidth;
         el.classList.add('show');
+        const t = setTimeout(() => {
+            el.classList.remove('show');
+            rippleTimers.delete(el);
+        }, 560);
+        rippleTimers.set(el, t);
     }
+
+    [rippleL, rippleR].forEach(el => {
+        if (!el) return;
+        el.addEventListener('animationend', () => {
+            const prev = rippleTimers.get(el);
+            if (prev) clearTimeout(prev);
+            rippleTimers.delete(el);
+            el.classList.remove('show');
+        });
+    });
+
+    const playerModalEl = document.getElementById('player-modal');
+    if (playerModalEl && typeof MutationObserver !== 'undefined') {
+        new MutationObserver(() => {
+            if (playerModalEl.classList.contains('active')) {
+                modalOpenedAt = Date.now();
+                clearSeekRipples();
+            } else {
+                clearSeekRipples();
+            }
+        }).observe(playerModalEl, { attributes: true, attributeFilter: ['class'] });
+    }
+
     if (videoWrapper) {
         videoWrapper.addEventListener('touchend', (e) => {
             if (!videoPlayer || !e.changedTouches || e.changedTouches.length !== 1) return;
+            if (Date.now() - modalOpenedAt < 380) return;
             if (e.target && e.target.closest && e.target.closest('button, .resume-banner, .media-info-popover, .upnext-card')) return;
             const touch = e.changedTouches[0];
             const rect = videoWrapper.getBoundingClientRect();
