@@ -395,8 +395,6 @@ body {
 
 .video-grid.list-view .folder-card,
 .video-grid.list-view .video-card {
-    content-visibility: auto;
-    contain-intrinsic-size: auto 60px;
     flex-direction: row;
     height: 60px;
     min-height: 60px;
@@ -406,6 +404,12 @@ body {
     gap: 15px;
     box-shadow: none;
     border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.video-grid.list-view .folder-card:hover,
+.video-grid.list-view .video-card:hover {
+    transform: none;
+    box-shadow: none;
 }
 
 .video-grid.list-view .folder-thumbnail,
@@ -513,8 +517,6 @@ body {
 
 /* Cards (Default Grid) */
 .folder-card, .video-card {
-    content-visibility: auto;
-    contain-intrinsic-size: auto 200px;
     background-color: var(--bg-card);
     border-radius: var(--radius);
     overflow: hidden;
@@ -528,11 +530,19 @@ body {
     user-select: none;
 }
 
-.folder-card:hover, .video-card:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 8px 16px -2px rgba(0, 0, 0, 0.4);
-    border-color: rgba(56, 189, 248, 0.4);
-    background-color: var(--bg-card);
+@media (hover: hover) and (pointer: fine) {
+    .folder-card:hover, .video-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 8px 16px -2px rgba(0, 0, 0, 0.4);
+        border-color: rgba(56, 189, 248, 0.4);
+        background-color: var(--bg-card);
+    }
+    .video-grid.list-view .folder-card:hover,
+    .video-grid.list-view .video-card:hover {
+        transform: none;
+        box-shadow: none;
+        background-color: rgba(30, 41, 59, 0.85);
+    }
 }
 
 .folder-thumbnail {
